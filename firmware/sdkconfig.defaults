@@ -1,0 +1,20 @@
+# Gemeinsame Einstellungen für alle im Team.
+# Die sdkconfig wird beim Bauen daraus erzeugt, bleibt lokal und kommt nicht ins Repo.
+# Alles, was alle brauchen, muss deshalb hier stehen.
+
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# 8 MB Octal-PSRAM im ESP32-S3R8, dort liegen die Bildpuffer der Kamera
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# Log (idf.py monitor) läuft über den eingebauten USB-Serial/JTAG-Port
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Zwei HTTP-Server (Webseite und Stream) brauchen mehr Sockets als die 10 vom Standard,
+# der größere TCP-Sendepuffer bringt mehr Durchsatz beim Stream
+CONFIG_LWIP_MAX_SOCKETS=16
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768
