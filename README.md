@@ -12,12 +12,12 @@ A four-person project to design and build smart glasses that bring useful digita
 
 The feature set will be refined as the project develops. However there are some basic requirements:
 
-- A small camera 
+- A small camera
 - Hands-free controls via Touchpads routet to ESP32
 - Connectivity to a phone or notebook via WIFI or BLE
 - Battery-powered approx. 300mah
 - Charging via USB TAG Connect cable
-- Traffic light recognizing on the phone or notebook 
+- Traffic light recognizing on the phone or notebook
 
 ## Team
 
@@ -32,4 +32,11 @@ This project is being developed by four members:
 
 Coaching 1: First Plans and goals defined
 Coaching 2: Showing HW and SW development progress
-Coaching 3: 
+Coaching 3:
+
+## Camera and traffic light recognition
+
+Valentin's recognition code, training tools and USB camera diagnostics are in
+[`vision/`](vision/README.md). The guide includes setup and commands for a
+laptop camera or an ESP32 MJPEG stream. Inference currently runs on the laptop.
+Model weights, datasets and local environments are not committed.

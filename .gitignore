@@ -1,0 +1,41 @@
+# Python and local tools
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ultralytics/
+.vscode/
+.idea/
+.clangd
+.DS_Store
+Thumbs.db
+
+# ESP-IDF generated files (keep sdkconfig.defaults and dependencies.lock)
+build*/
+managed_components/
+sdkconfig
+sdkconfig.old
+compile_commands.json
+
+# Models, datasets, training output and local captures
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.engine
+datasets/
+downloads/
+runs/
+camera_capture*
+*.zip
+*.log
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+secrets.h
+wifi_config.h
+*.pem
+*.key
