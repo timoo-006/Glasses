@@ -1,0 +1,14 @@
+# Seeed Studio XIAO ESP32-S3 Sense: 8 MB flash and 8 MB octal PSRAM.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_TYPE_AUTO=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_CAMERA_PSRAM_DMA=y
+
+# Das eigene WLAN (Name und Passwort) gehoert NICHT in diese Datei, sie wird
+# mit Git geteilt. Eintragen mit `idf.py menuconfig` -> "WLAN-Manager". Das
+# landet in der lokalen Datei sdkconfig, die Git ignoriert.
+# Ohne Eintrag oeffnet der ESP sein eigenes Netz "Ampel-ESP" (Passwort ampel1234).

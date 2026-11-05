@@ -1,0 +1,6 @@
+.venv/
+.ultralytics/
+downloads/
+datasets/
+runs/
+__pycache__/

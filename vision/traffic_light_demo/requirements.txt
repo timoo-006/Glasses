@@ -1,0 +1,13 @@
+opencv-python==4.12.0.88
+pyserial==3.5
+ultralytics==8.4.175
+# Abhaengigkeiten der Texterkennung. EasyOCR selbst wird mit --no-deps
+# installiert (siehe README), weil es sonst opencv-python-headless nachzieht
+# und das Kamerafenster von OpenCV nicht mehr funktioniert.
+Pillow>=10.0
+PyYAML>=6.0
+pyclipper>=1.3
+python-bidi>=0.4
+scikit-image>=0.21
+scipy>=1.10
+Shapely>=2.0

@@ -1,0 +1,34 @@
+# Python und lokale Werkzeuge
+.venv/
+.venv-paddle/
+venv/
+__pycache__/
+*.py[cod]
+.ultralytics/
+.vscode/
+.idea/
+.clangd
+.claude/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ESP-IDF: Build-Ordner, heruntergeladene Komponenten und die lokale
+# Konfiguration. sdkconfig enthaelt das eigene WLAN-Passwort und bleibt auf dem
+# eigenen Rechner. Geteilt wird nur sdkconfig.defaults.
+build*/
+managed_components/
+sdkconfig
+sdkconfig.old
+compile_commands.json
+
+# Modelle (laedt vision/setup.sh bzw. setup.bat herunter), Datensaetze,
+# Trainingslaeufe und lokale Aufnahmen
+vision/traffic_light_demo/models/
+*.pt
+datasets/
+downloads/
+runs/
+camera_capture*
+*.zip
+*.log

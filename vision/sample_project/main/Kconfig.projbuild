@@ -1,0 +1,76 @@
+menu "WLAN-Manager"
+
+    config WIFI_MANAGER_HOSTNAME
+        string "Name des ESP im Netz"
+        default "ampel-esp"
+        help
+            Unter <Name>.local findet der Laptop den ESP per mDNS, egal welche
+            IP er bekommen hat. Das Laptop-Programm sucht standardmaessig
+            ampel-esp.local. Nur Kleinbuchstaben, Ziffern und Bindestriche.
+
+    config WIFI_MANAGER_STA_SSID
+        string "Standardnetz: Name (SSID)"
+        default ""
+        help
+            Netz, mit dem sich der ESP beim Start verbindet. Bleibt das Feld
+            leer, startet der ESP sofort sein eigenes Netz.
+
+    config WIFI_MANAGER_STA_PASSWORD
+        string "Standardnetz: Passwort"
+        default ""
+        help
+            Leer lassen fuer ein offenes Netz.
+
+    config WIFI_MANAGER_STA_MAX_ATTEMPTS
+        int "Standardnetz: Verbindungsversuche"
+        range 1 20
+        default 4
+        help
+            Nach so vielen fehlgeschlagenen Versuchen startet der ESP sein
+            eigenes Netz.
+
+    config WIFI_MANAGER_STA_TIMEOUT_MS
+        int "Standardnetz: Gesamtzeit in ms"
+        range 3000 120000
+        default 20000
+        help
+            Laenger als diese Zeit wartet der ESP insgesamt auf das
+            Standardnetz, auch wenn noch Versuche uebrig sind.
+
+    config WIFI_MANAGER_AP_SSID
+        string "Eigenes Netz: Name (SSID)"
+        default "Ampel-ESP"
+
+    config WIFI_MANAGER_AP_PASSWORD
+        string "Eigenes Netz: Passwort"
+        default "ampel1234"
+        help
+            Mindestens 8 Zeichen, sonst bricht der Build ab. Leer lassen fuer
+            ein offenes Netz.
+
+    config WIFI_MANAGER_AP_CHANNEL
+        int "Eigenes Netz: Kanal"
+        range 1 13
+        default 1
+
+    config WIFI_MANAGER_AP_MAX_CONNECTIONS
+        int "Eigenes Netz: maximale Teilnehmer"
+        range 1 4
+        default 4
+
+    config WIFI_MANAGER_RETRY_STA_IN_AP_MODE
+        bool "Standardnetz im Hintergrund erneut versuchen"
+        default y
+        help
+            Laeuft das eigene Netz, probiert der ESP in regelmaessigen
+            Abstaenden das Standardnetz erneut und wechselt dorthin, sobald es
+            erreichbar ist. Dabei wird nur versucht, solange kein Geraet mit
+            dem eigenen Netz verbunden ist.
+
+    config WIFI_MANAGER_RETRY_INTERVAL_S
+        int "Abstand zwischen den Versuchen in s"
+        range 10 3600
+        default 60
+        depends on WIFI_MANAGER_RETRY_STA_IN_AP_MODE
+
+endmenu

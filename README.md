@@ -33,3 +33,9 @@ This project is being developed by four members:
 Coaching 1: First Plans and goals defined
 Coaching 2: Showing HW and SW development progress
 Coaching 3: 
+## Traffic light and text recognition
+
+The ESP camera streams over WiFi to a laptop, which detects traffic lights and
+reads text aloud on key press. Firmware, laptop program and setup scripts are
+in [`vision/`](vision/README.md): flash `vision/sample_project`, run
+`vision/setup.sh` once, then start with `vision/start.sh`.
