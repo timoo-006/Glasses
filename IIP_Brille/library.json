@@ -1,0 +1,10 @@
+{
+  "name": "IIP_Brille",
+  "version": "1.0.0",
+  "description": "Pinbelegung und Board-Helfer für die IIP Brille (ESP32-S3, Rev A2)",
+  "keywords": "esp32-s3, ov5640, sd-nand, lsm6dsm",
+  "authors": [{ "name": "Mauro Blatter" }],
+  "frameworks": ["arduino", "espidf"],
+  "platforms": ["espressif32"],
+  "build": { "srcDir": "src", "includeDir": "src" }
+}
