@@ -1,0 +1,5 @@
+version: "1.0.0"
+description: "Pinbelegung und Board-Helfer für die IIP Brille (ESP32-S3, Rev A2)"
+dependencies:
+  idf: ">=5.2"
+  espressif/esp32-camera: ">=2.0.0"
