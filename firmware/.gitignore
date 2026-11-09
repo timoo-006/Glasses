@@ -1,0 +1,23 @@
+# Build-Ausgaben von ESP-IDF
+build/
+
+# Lädt der Component Manager automatisch herunter (Versionen stehen in dependencies.lock)
+managed_components/
+
+# Lokale Konfiguration, wird beim Bauen aus sdkconfig.defaults erzeugt.
+# Einstellungen, die alle brauchen, gehören in sdkconfig.defaults
+sdkconfig
+sdkconfig.old
+
+# Lokale Backups (Flash-Abbilder, alter Stand vom Code)
+backup/
+
+# Editor-Einstellungen, da stehen Pfade vom eigenen Rechner drin
+.vscode/
+
+# Claude Code (lokale Einstellungen)
+.claude/
+CLAUDE.md
+
+# macOS
+.DS_Store

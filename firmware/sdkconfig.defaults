@@ -1,0 +1,27 @@
+# Gemeinsame Einstellungen für alle im Team.
+# Die sdkconfig wird beim Bauen daraus erzeugt, bleibt lokal und kommt nicht ins Repo.
+# Alles, was alle brauchen, muss deshalb hier stehen.
+
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# Rev A2: APS6404L Quad-PSRAM. Octal wuerde Kamera/I2C-Pins belegen.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_QUAD=y
+# CONFIG_SPIRAM_MODE_OCT is not set
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# Log (idf.py monitor) läuft über den eingebauten USB-Serial/JTAG-Port
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Zwei HTTP-Server (Webseite und Stream) brauchen mehr Sockets als die 10 vom Standard,
+# der größere TCP-Sendepuffer bringt mehr Durchsatz beim Stream
+CONFIG_LWIP_MAX_SOCKETS=16
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768
+
+# Keine WLAN-Zugangsdaten in NVS, keine Geheimnisse in Core-Dumps.
+# CONFIG_ESP_WIFI_NVS_ENABLED is not set
+CONFIG_ESP_COREDUMP_ENABLE_TO_NONE=y

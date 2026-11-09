@@ -22,8 +22,8 @@ stabilisiert. Es werden keine Kamerabilder gespeichert oder in eine Cloud gesend
 | `traffic_light_training/` | Datensatzaufbereitung, GPU-Pruefung, Training |
 | `sample_project/` | ESP-IDF USB-Kameratest und alternative Diagnose-/Empfaengerquellen |
 
-Die WLAN-Webserver-Firmware liegt derzeit auf dem Team-Branch `moritz` unter
-`firmware/` und ist in diesem Branch noch nicht zusammengefuehrt.
+Die Firmware fuer die eigene Platine liegt unter
+[`firmware/`](../firmware/README.md). Sie verwendet die Board-Library aus `IIP_Brille/`.
 Der Stream muss auf dem ESP bereits eingerichtet sein. `sample_project` stellt
 keinen WLAN-Stream bereit; dessen Flashen ersetzt die vorhandene ESP-Firmware.
 
@@ -67,8 +67,9 @@ ESP-Stream (IP-Adresse an das aktuelle WLAN anpassen):
 ```
 
 Laptop und ESP muessen einander im WLAN erreichen. Das Streambild wird nicht
-gespiegelt. Fuer Moritz' Firmware im eigenen ESP-WLAN ist die Stream-Adresse
-laut Firmware-Anleitung `http://192.168.4.1:81/stream`; `172.20.10.2` war die
+gespiegelt. Die neue Firmware wird ueber ein zeitlich begrenztes Setup-WLAN
+mit einem Router oder Handy-Hotspot verbunden. Anschliessend ist der Stream
+unter `http://<zugewiesene-IP>:81/stream` erreichbar; `172.20.10.2` war die
 Adresse beim bisherigen Hotspot-Test. Mit `Q` oder `Esc` im Bildfenster beenden.
 Fuer den Stream ist kein
 COM-Port erforderlich. Die optionale serielle Ergebnisausgabe benoetigt eine

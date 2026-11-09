@@ -5,8 +5,9 @@ Zielhardware: Seeed XIAO ESP32-S3 Sense. Zuletzt lokal verwendet: ESP-IDF 6.1,
 
 **USB-Testfirmware.** Ein Flash ersetzt den auf dem ESP
 vorhandenen Webserver. Fuer die WLAN-Ampelerkennung ist kein Flash dieses
-Projekts notwendig. Die Webserver-Quelle liegt derzeit auf dem Team-Branch
-`moritz` unter `firmware/` und ist in diesem Branch noch nicht zusammengefuehrt.
+Projekts notwendig. Die Firmware fuer die eigene Platine liegt unter
+[`firmware/`](../../firmware/README.md). Deren Pinbelegung unterscheidet sich
+vom XIAO; die beiden Firmware-Projekte sind nicht austauschbar.
 
 ## Aktiver Build
 

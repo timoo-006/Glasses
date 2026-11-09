@@ -1,0 +1,127 @@
+# Firmware für die IIP-Brille
+
+Die Firmware überträgt Kamerabilder per WLAN und überwacht den Akku. Sie ist
+für die **eigene Platine Rev A2** vorgesehen, nicht für den XIAO. Pins und
+Kamerakonfiguration kommen aus [IIP_Brille](../IIP_Brille/README.md).
+
+Grundlage ist die Firmware aus Commit `740628d` des Branches `moritz`.
+Die Board-Library stammt aus `c381c67` auf `main` und ist unverändert eingebunden.
+
+## Bauen und flashen
+
+ESP-IDF 6.1, Ziel `esp32s3`, 8 MB Flash und **Quad-PSRAM**. Octal-PSRAM würde
+GPIO33–37 belegen und ist für diese Platine falsch. Ein Build mit falschem
+PSRAM-Modus wird im Code abgelehnt.
+
+In einer eingerichteten ESP-IDF-Shell, aus dem Ordner `firmware`:
+
+```powershell
+idf.py build
+# Erst an der eigenen Platine; COM-Port anpassen:
+idf.py -p COM6 flash monitor
+```
+
+Bei einem alten Build die lokale `sdkconfig` sichern und neu aus
+`sdkconfig.defaults` erzeugen. Alte Octal-Einstellungen werden nicht allein
+durch eine Änderung der Defaults überschrieben. Generierte Dateien liegen
+unter `build/` und werden nicht eingecheckt. Der Build brennt keine eFuses.
+
+## WLAN einrichten
+
+1. USB-Monitor öffnen und die Brille starten. Dort erscheinen der WLAN-Name
+   `IIP-Brille-…` und ein zufälliges, nur für diesen Start gültiges Setup-Passwort.
+2. Mit diesem WPA2-WLAN verbinden. Das Captive Portal öffnet sich automatisch,
+   soweit das Endgerät es unterstützt. Sonst `http://192.168.4.1/` öffnen.
+3. Name und Passwort eines 2,4-GHz-WLANs oder Handy-Hotspots eingeben.
+4. Nach erfolgreicher Verbindung zeigt das Portal kurz die neue IP. Das
+   Setup-WLAN wird danach abgeschaltet. Die IP steht auch im USB-Monitor.
+5. Das Notebook wieder mit dem Zielnetz verbinden und `http://<IP>/` öffnen.
+   Beim iPhone-Hotspot gegebenenfalls „Kompatibilität maximieren“ aktivieren.
+
+Das Setup endet spätestens nach rund **180 Sekunden**, auch bei falschen
+Zugangsdaten. Ohne Verbindung geht die Brille danach in Deep Sleep bis zum
+Reset. Bei einem späteren WLAN-Ausfall versucht sie bis zu 60 Sekunden eine
+erneute Verbindung. Sie öffnet dabei kein weiteres Setup-WLAN.
+
+WLAN-Zugangsdaten bleiben nur im RAM. Nach Reset, Stromausfall oder Deep Sleep
+ist die Einrichtung erneut nötig. Eine dauerhafte Speicherung ist noch nicht
+implementiert. Das ist insbesondere beim mobilen Einsatz zu berücksichtigen.
+
+## Kamera und Webseite
+
+| Adresse | Funktion |
+| --- | --- |
+| `/` | Livebild starten/stoppen, Akku, Signalstärke und Datenrate |
+| `/status` | Messwerte als JSON, ohne WLAN-Zugangsdaten |
+| `/capture` | Ein JPEG herunterladen, 1280 × 720 laut Library-Standard |
+| `:81/stream` | MJPEG-Stream für Browser oder Erkennung |
+| `/speedtest` | 4 MB zum Messen des Durchsatzes |
+
+Die Kamera bleibt beim Setup aus und startet erst beim Abruf eines Bildes.
+Nach 15 Sekunden ohne Bildabruf wird sie deinitialisiert und in Power-down
+versetzt. PWDN und RESET werden ausschliesslich über die Open-Drain-Funktionen
+der Library geschaltet. XCLK verwendet LEDC Timer 0/Kanal 0.
+
+Der Stream hat eine zusätzliche Pause von 50 ms pro Bild. WLAN-Stromsparen
+bleibt aktiv. Das begrenzt die Last, ersetzt aber keine Temperaturmessung am
+fertigen Aufbau. Schärfe, Ausrichtung, Bildrate und Erwärmung müssen noch an
+der Platine geprüft werden. IMU, SD-NAND und Touch-Bedienung sind hier noch
+nicht angebunden. Einzelbilder werden auf dem verbundenen Gerät gespeichert.
+
+## Akkuüberwachung
+
+Die Spannung wird vor dem WLAN-Start und danach jede Sekunde über die Library
+gemessen. Die Grenzwerte stammen aus `brille_pins.h`:
+
+| Messung | Reaktion |
+| --- | --- |
+| Unter 3,5 V | Rote LED und Ladehinweis auf der Webseite |
+| Unter 3,3 V | Kamera aus, Funk aus durch Deep Sleep |
+| Nach Abschaltung noch unter 3,6 V | Weiter schlafen; Prüfung alle 60 Sekunden |
+| Messfehler oder unter 2,5 V | Ebenfalls schlafen |
+
+Die Platine hat kein separates Signal, mit dem sich „nur USB, kein Akku“
+sicher erkennen lässt. Daher wird eine sehr niedrige Messung nicht als
+Freigabe für einen unbegrenzten USB-Betrieb behandelt. USB-Betrieb ohne Akku
+kann dadurch im Schutzmodus landen. Die Prozentanzeige ist eine Schätzung
+aus der Spannung, keine Messung der verbleibenden Kapazität.
+
+Deep Sleep trennt den Akku nicht elektrisch ab. Die Softwareabschaltung
+ersetzt keine Schutzschaltung; Ruhestrom und Messgenauigkeit müssen am Board
+geprüft werden. Die Wiederanlauf-Hysterese bleibt bei Timer-Wakeup erhalten.
+Ein vollständiger Stromverlust setzt diesen Zustand zurück.
+
+## Zugangsdaten
+
+- Kein festes WLAN-Passwort im Quellcode oder Build.
+- Setup-Passwort nur im physisch angeschlossenen USB-Monitor; nicht in einer
+  Webantwort. Das Passwort des Zielnetzes wird nicht protokolliert.
+- Setup-Endpunkte nur auf der AP-Adresse, mit Prüfung von Host und Formular-Token.
+- Keine Zugangsdaten in URLs, Statusantworten oder NVS; Core-Dumps deaktiviert.
+- Konfigurationsformulare werden nicht gecacht. Das Portal verwendet HTTP
+  innerhalb des passwortgeschützten Setup-WLANs, kein HTTPS.
+
+Kamerastream und Status sind im verbundenen Netz ohne zusätzliche Anmeldung
+erreichbar. Dafür ist ein vertrauenswürdiges WLAN bzw. ein eigener Hotspot
+vorgesehen. Der RAM-Schutz verhindert keine Auslesung durch physischen
+Debug-Zugriff. Flash-Verschlüsselung und Secure Boot wurden nicht aktiviert.
+Alte Zugangsdaten einer zuvor installierten Firmware werden nicht automatisch
+aus vorhandenen Flash-Partitionen gelöscht.
+
+## Prüfstand
+
+Am 09.11.2026 erfolgreich gebaut mit ESP-IDF 6.1. Die Tests für Akkuschwellen,
+Formularverarbeitung und DNS-Antworten liefen auf dem tatsächlichen C-Code
+unter GCC mit AddressSanitizer und UndefinedBehaviorSanitizer. Die Webseite
+wurde mit Node auf Syntax, Batterieanzeige und Stream-Start/Stopp geprüft.
+Der Hardwaretest dieser Integration steht noch aus:
+[Testablauf](TESTABLAUF.md).
+
+Lokale Tests mit GCC und Node, aus `firmware`:
+
+```sh
+mkdir -p build
+gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g -I main -I ../IIP_Brille/src tests/test_logic.c main/portal_protocol.c -o build/test_logic
+./build/test_logic
+node tests/check_web.mjs
+```
