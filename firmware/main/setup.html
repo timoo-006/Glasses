@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brille einrichten</title>
+<style>body{max-width:32rem;margin:2rem auto;padding:1rem;font:17px system-ui;background:#121b25;color:#eef4fa}label,input,button{display:block;box-sizing:border-box;width:100%;margin:.7rem 0}input,button{font:inherit;padding:.7rem}button{background:#8ed8c2;border:0;border-radius:.4rem}a{color:#8ed8c2}</style></head>
+<body><h1>Brille mit WLAN verbinden</h1>
+<p>Wähle dein 2,4-GHz-WLAN oder deinen Handy-Hotspot. Das Setup-WLAN endet spätestens nach drei Minuten.</p>
+<form id="setup"><label>WLAN-Name<input name="ssid" maxlength="32" required autocomplete="off"></label>
+<label>WLAN-Passwort<input name="password" type="password" minlength="8" maxlength="63" required autocomplete="off"></label>
+<button id="submit" type="submit">Verbinden</button></form>
+<p id="message" role="status"></p><p id="remaining"></p><p id="result"></p>
+<p>Die Zugangsdaten gelten bis zum nächsten Neustart. Die Kamera bleibt während der Einrichtung aus.</p>
+<script>
+const form=document.getElementById('setup'), message=document.getElementById('message');
+form.onsubmit=async e=>{
+ e.preventDefault();document.getElementById('submit').disabled=true;
+ try {
+  const tokenResponse=await fetch('/setup/token',{cache:'no-store'});if(!tokenResponse.ok)throw Error();
+  const data=new URLSearchParams(new FormData(form));data.set('token',await tokenResponse.text());
+  const response=await fetch('/setup',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString()});
+  data.delete('password');form.elements.password.value='';
+  message.textContent=response.ok?'Verbindung wird versucht. Bei einem Fehler erneut eingeben.':'Eingaben prüfen oder Setup neu starten.';
+ }catch(e){message.textContent='Setup nicht erreichbar. WLAN-Verbindung prüfen.';}
+ document.getElementById('submit').disabled=false;
+};
+async function poll(){
+ try {
+  const r=await fetch('/setup/status',{cache:'no-store'});if(!r.ok)throw Error();const s=await r.json();
+  document.getElementById('remaining').textContent=`Setup noch ${s.seconds} Sekunden aktiv.`;
+  if(s.connected){
+   message.textContent='Verbunden! Jetzt dein Gerät wieder mit demselben WLAN/Hotspot verbinden.';
+   const a=document.createElement('a');a.href=`http://${s.ip}/`;a.textContent=`Kamera öffnen: ${s.ip}`;
+   document.getElementById('result').replaceChildren(a);return;
+  }
+ }catch(e){message.textContent='Setup beendet oder Verbindung verloren. Falls keine Verbindung hergestellt wurde, Brille neu starten.';return;}
+ setTimeout(poll,1000);
+}poll();
+</script></body></html>

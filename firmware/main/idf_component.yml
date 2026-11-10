@@ -1,0 +1,5 @@
+# Wird beim ersten Bauen heruntergeladen (nach managed_components/), die genaue Version steht in dependencies.lock
+dependencies:
+  idf:
+    version: ">=5.1"
+  espressif/esp32-camera: "^2.1.8"
