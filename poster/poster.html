@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Glasses Poster</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --bg: #2e3440;
+    --panel: #363d4b;
+    --line: #4a5263;
+    --text: #eceff4;
+    --muted: #aeb6c6;
+    --accent: #8fd16a;
+    --accent-dk: #4f8a3a;
+    --red: #ec6a5e;
+    --blue: #88b4e0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    width: 210mm; height: 297mm; overflow: hidden; position: relative;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    color: var(--text); font-size: 9.6pt; line-height: 1.45;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { padding: 14mm 14mm 16mm 14mm; height: 297mm; display: flex; flex-direction: column; }
+
+  .eyebrow { font-size: 7.6pt; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  h1 {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    font-size: 36pt; line-height: 1.02; font-weight: 800; letter-spacing: -0.025em; margin-top: 5mm;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { margin-top: 3.5mm; font-size: 11pt; color: var(--muted); max-width: 150mm; line-height: 1.4; }
+
+  /* Hero */
+  .hero { position: relative; height: 108mm; margin: 0 -14mm; overflow: hidden; }
+  .hero img {
+    position: absolute; width: 106%; left: -3%; top: -130px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 64%, transparent 94%);
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 64%, transparent 94%);
+  }
+  .hero svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .callout {
+    position: absolute; background: rgba(46,52,64,.92); border-left: 2px solid var(--accent);
+    padding: 1.2mm 2.6mm; font-size: 8pt; font-weight: 650; color: var(--text); white-space: nowrap;
+  }
+
+  /* Text columns */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: auto; }
+  h2 {
+    font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: var(--accent);
+    font-weight: 700; padding-top: 3mm; border-top: 1px solid var(--line); margin-bottom: 2mm;
+  }
+  h3 { font-size: 13.5pt; font-weight: 700; line-height: 1.2; margin-bottom: 2.2mm; letter-spacing: -.01em; }
+  .muted { color: var(--muted); }
+  ul { list-style: none; }
+  ul li { position: relative; padding-left: 4.5mm; margin-top: 1.4mm; color: var(--muted); }
+  ul li b { color: var(--text); font-weight: 650; }
+  ul li::before {
+    content: ""; position: absolute; left: 0; top: 2mm; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--accent);
+  }
+
+  /* Architecture */
+  .arch-wrap { margin-top: auto; }
+  .arch { display: grid; grid-template-columns: 1fr 26mm 1fr 26mm 1fr; align-items: center; margin-top: 2mm; }
+  .node { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4mm 3mm; text-align: center; }
+  .node.main { border-color: var(--accent-dk); }
+  .node svg { height: 9mm; width: auto; display: block; margin: 0 auto 2mm; }
+  .node .t { font-weight: 700; font-size: 10pt; }
+  .node .s { color: var(--muted); font-size: 7.8pt; line-height: 1.35; margin-top: .6mm; }
+  .link { text-align: center; padding: 0 2mm; }
+  .link .lbl { font-size: 7.8pt; font-weight: 650; }
+  .link .sub { font-size: 7pt; color: var(--muted); }
+  .link svg { width: 100%; height: 4mm; margin: 1mm 0; display: block; }
+
+  .footer {
+    position: absolute; left: 14mm; right: 14mm; bottom: 9mm;
+    display: flex; justify-content: space-between; font-size: 7.4pt; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 3mm;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="eyebrow">HSLU · Hochschule Luzern · IIP Project</div>
+  <h1>Smart glasses that<br><em>see for you.</em></h1>
+  <p class="lede">Assistive camera glasses for blind and visually impaired people.</p>
+
+  <div class="hero">
+    <img src="glasses-render.png" alt="CAD render of the smart glasses">
+    <svg viewBox="0 0 794 408" preserveAspectRatio="none">
+      <g stroke="#8fd16a" stroke-width="1" fill="none">
+        <polyline points="150,52 150,135 163,166" />
+        <polyline points="158,362 300,362 334,209" />
+        <polyline points="690,340 690,265 718,199" />
+      </g>
+      <g fill="#8fd16a">
+        <circle cx="163" cy="166" r="3.2"/>
+        <circle cx="334" cy="209" r="3.2"/>
+        <circle cx="718" cy="199" r="3.2"/>
+      </g>
+    </svg>
+    <div class="callout" style="left:14mm; top:8mm;">Custom PCB · ESP32-S3</div>
+    <div class="callout" style="left:14mm; top:93.2mm;">OV5640 camera</div>
+    <div class="callout" style="left:170mm; top:90mm;">3D-printed frame</div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h2>The Idea</h2>
+      <h3>Camera glasses, built for people who can't see</h3>
+      <p class="muted">Like the Ray-Ban Meta, but built to help: the glasses recognise a <b style="color:var(--red)">red</b> or <b style="color:var(--accent)">green</b> pedestrian light or printed text and read it out via AirPods.</p>
+    </div>
+    <div>
+      <h2>The Solution</h2>
+      <h3>Light glasses, heavy lifting on the laptop</h3>
+      <p class="muted">A custom PCB inside a custom 3D-printed frame streams live video to a laptop, which runs all the recognition. The glasses only need a camera, Wi-Fi and a small battery, which keeps them light and cheap.</p>
+    </div>
+  </div>
+
+  <div class="arch-wrap">
+    <h2>How it works</h2>
+    <div class="arch">
+      <div class="node">
+        <svg viewBox="0 0 64 28" fill="none" stroke="#eceff4" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M3 8 h24 v10 a6 6 0 0 1 -6 6 h-12 a6 6 0 0 1 -6 -6z"/>
+          <path d="M37 8 h24 v10 a6 6 0 0 1 -6 6 h-12 a6 6 0 0 1 -6 -6z"/>
+          <path d="M27 11 q5 -4 10 0"/>
+          <circle cx="7" cy="4" r="2.4" fill="#8fd16a" stroke="none"/>
+        </svg>
+        <div class="t">Smart Glasses</div>
+        <div class="s">ESP32-S3 + camera</div>
+      </div>
+      <div class="link">
+        <div class="lbl">Live video</div>
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none"><line x1="2" y1="5" x2="92" y2="5" stroke="#8fd16a" stroke-width="1.6" stroke-dasharray="5 3"/><path d="M90 1 L98 5 L90 9z" fill="#8fd16a"/></svg>
+        <div class="sub">Wi-Fi</div>
+      </div>
+      <div class="node main">
+        <svg viewBox="0 0 64 30" fill="none" stroke="#eceff4" stroke-width="2.2" stroke-linejoin="round">
+          <rect x="12" y="3" width="40" height="20" rx="2"/>
+          <path d="M4 26 h56 l-3 3 h-50z"/>
+          <path d="M24 13 l5 5 l11 -10" stroke="#8fd16a"/>
+        </svg>
+        <div class="t">Laptop</div>
+        <div class="s">Detection · OCR · TTS</div>
+      </div>
+      <div class="link">
+        <div class="lbl">Audio</div>
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none"><line x1="2" y1="5" x2="92" y2="5" stroke="#88b4e0" stroke-width="1.6" stroke-dasharray="5 3"/><path d="M90 1 L98 5 L90 9z" fill="#88b4e0"/></svg>
+        <div class="sub">Bluetooth</div>
+      </div>
+      <div class="node">
+        <svg viewBox="0 0 64 30" fill="none" stroke="#eceff4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 4 a7 7 0 0 1 7 7 v1 a5 5 0 0 1 -5 5 v10"/>
+          <path d="M50 4 a7 7 0 0 0 -7 7 v1 a5 5 0 0 0 5 5 v10"/>
+          <path d="M26 9 q3 4 0 8 M30 6 q5 7 0 14" stroke="#88b4e0"/>
+        </svg>
+        <div class="t">AirPods</div>
+        <div class="s">Spoken feedback</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
