@@ -1,0 +1,14 @@
+# Zusaetzliche Pakete fuer die optionale Texterkennung (--ocr).
+# Installieren mit setup.sh / setup.bat oder von Hand:
+#   pip install -r requirements.txt -r requirements-ocr.txt
+#   pip install --no-deps easyocr==1.7.2
+# EasyOCR kommt mit --no-deps, weil es sonst opencv-python-headless nachzieht
+# und das Kamerafenster von OpenCV nicht mehr funktioniert.
+# PaddleOCR laeuft in einer eigenen Umgebung .venv-paddle (siehe README).
+Pillow>=10.0
+PyYAML>=6.0
+pyclipper>=1.3
+python-bidi>=0.4
+scikit-image>=0.21
+scipy>=1.10
+Shapely>=2.0
