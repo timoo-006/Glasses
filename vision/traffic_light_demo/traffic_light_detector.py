@@ -1,12 +1,14 @@
 """Lokale Ampelerkennung mit Laptop-Kamera oder ESP32-Kamerastream.
 
 Das Programm verarbeitet jedes Kamerabild nur im Arbeitsspeicher. Es nimmt
-nichts auf und speichert keine Bilder.
+nichts auf und speichert keine Bilder. Mit --ocr wird auf Tastendruck (T)
+zusaetzlich Text im Bild erkannt und vorgelesen (siehe text_reader.py).
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import math
 import os
 import time
@@ -18,6 +20,16 @@ import numpy as np
 
 from state_model import STATE_COLORS, model_classes
 from live_capture import LatestFrameReader, LatestPrediction, MjpegStream, fresh_prediction
+from esp_helpers import OrientedSource, fetch_photo, find_esp, photo_url_for
+# text_reader importiert die OCR-Pakete erst beim Laden; der Import ist auch
+# ohne requirements-ocr.txt moeglich.
+from text_reader import (
+    DEFAULT_ENGINE,
+    DEFAULT_LANGUAGES,
+    OCR_ENGINES,
+    TextReadAloud,
+    ascii_for_display,
+)
 
 
 WINDOW_TITLE = "Lokale Ampelerkennung - Q zum Beenden"
@@ -615,6 +627,32 @@ def draw_interface(
     )
 
 
+def draw_text_reader(frame: np.ndarray, text_reader: TextReadAloud) -> None:
+    """Zeigt Zustand und zuletzt erkannten Text der Vorlesefunktion an."""
+    lines = [ascii_for_display(line.text) for line in text_reader.last_lines[:3]]
+    if len(text_reader.last_lines) > 3:
+        lines.append("...")
+    rows = [ascii_for_display(text_reader.status)] + lines
+    line_height = 26
+    # Oberhalb der Statuszeile der Live-Auswertung bleiben.
+    panel_bottom = frame.shape[0] - 70
+    panel_top = panel_bottom - line_height * len(rows) - 10
+
+    overlay = frame.copy()
+    cv2.rectangle(overlay, (0, panel_top), (frame.shape[1], panel_bottom), (25, 25, 25), -1)
+    cv2.addWeighted(overlay, 0.6, frame, 0.4, 0, dst=frame)
+    for index, row in enumerate(rows):
+        cv2.putText(
+            frame,
+            row[:90],
+            (16, panel_top + 26 + index * line_height),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.6,
+            (255, 230, 160) if index == 0 else (255, 255, 255),
+            2 if index == 0 else 1,
+        )
+
+
 def open_camera(index: int, stream_url: str | None) -> cv2.VideoCapture | MjpegStream:
     if stream_url:
         camera = MjpegStream(stream_url)
@@ -638,6 +676,14 @@ def open_camera(index: int, stream_url: str | None) -> cv2.VideoCapture | MjpegS
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Lokale Ampelerkennung per Webcam")
     parser.add_argument("--camera", type=int, default=0, help="Kameraindex, normalerweise 0")
+    parser.add_argument(
+        "--esp",
+        nargs="?",
+        const="",
+        metavar="ADRESSE",
+        help="ESP-Kamera suchen und nutzen. Ohne Adresse werden iip-brille, "
+        "ampel-esp.local und 192.168.4.1 probiert, sonst z. B. --esp 192.168.1.156",
+    )
     parser.add_argument(
         "--stream",
         help="ESP32-MJPEG-Stream, zum Beispiel http://172.20.10.2:81/stream",
@@ -664,14 +710,56 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--imgsz", type=int, default=640, help="YOLO-Eingangsgroesse, z.B. 640 oder 960")
     parser.add_argument("--frame-timeout", type=float, default=0.5,
                         help="Maximales Bildalter seit Empfang in Sekunden (Standard: 0.5)")
+    parser.add_argument("--flip-stream", action="store_true",
+                        help="ESP-Bild zurueckspiegeln, falls es seitenverkehrt ankommt")
+    parser.add_argument("--flip-vertical", action="store_true",
+                        help="ESP-Bild senkrecht spiegeln, falls es kopfueber ankommt "
+                        "(zusammen mit --flip-stream: um 180 Grad drehen)")
+    ocr = parser.add_argument_group("Texterkennung (optional, braucht requirements-ocr.txt)")
+    ocr.add_argument("--ocr", action="store_true",
+                     help="Texterkennung einschalten: T erkennt und liest vor, "
+                     "R wiederholt, S stoppt")
+    ocr.add_argument("--photo-url",
+                     help="Adresse des ESP-Einzelfotos fuer die Texterkennung "
+                     "(Standard: Stream-Adresse mit /capture auf Port 80)")
+    ocr.add_argument("--no-photo", action="store_true",
+                     help="Text aus dem Stream lesen statt aus einem hochaufgeloesten Foto")
+    ocr.add_argument("--ocr-languages", default=",".join(DEFAULT_LANGUAGES),
+                     help="Sprachen der Texterkennung, kommagetrennt (Standard: de,en)")
+    ocr.add_argument("--ocr-engine", choices=OCR_ENGINES, default=DEFAULT_ENGINE,
+                     help="Texterkennung: paddle oder easyocr (Standard: paddle)")
+    ocr.add_argument("--voice", help="Stimme fuer das Vorlesen, z. B. Hedda oder Anna")
     args = parser.parse_args()
     if args.imgsz < 32 or not math.isfinite(args.frame_timeout) or not 0 < args.frame_timeout <= 2:
         parser.error("imgsz muss mindestens 32 sein; frame-timeout muss zwischen 0 und 2 liegen")
     return args
 
 
+def create_text_reader(args: argparse.Namespace) -> TextReadAloud:
+    languages = tuple(
+        language.strip() for language in args.ocr_languages.split(",") if language.strip()
+    )
+    photo = None
+    if args.stream and not args.no_photo:
+        photo_url = args.photo_url or photo_url_for(args.stream)
+        print(f"Texterkennung nutzt hochaufgeloeste Fotos: {photo_url}")
+        photo = functools.partial(fetch_photo, photo_url, args.flip_stream, args.flip_vertical)
+    print("T: Text im Bild erkennen und vorlesen, R: wiederholen, S: Vorlesen stoppen.")
+    return TextReadAloud(languages, voice=args.voice, region=detection_region,
+                         engine=args.ocr_engine, photo=photo)
+
+
 def main() -> None:
     args = parse_arguments()
+    # Die neuen Optionen sind alle optional; ohne sie laeuft alles wie bisher.
+    use_ocr = getattr(args, "ocr", False)
+    flip = (getattr(args, "flip_stream", False), getattr(args, "flip_vertical", False))
+    if getattr(args, "esp", None) is not None and not args.stream:
+        # Zuerst den ESP suchen: Fehlt er, merkt man das, ohne auf YOLO zu warten.
+        try:
+            args.stream = find_esp(args.esp or None)
+        except RuntimeError as error:
+            raise SystemExit(str(error)) from None
     if args.stream:
         print(f"ESP32-Stream: {args.stream}")
         print("Lokale Echtzeitverarbeitung auf dem Laptop, keine Speicherung.")
@@ -693,6 +781,13 @@ def main() -> None:
                               max_observation_gap=args.frame_timeout)
     reader = None
     predictor = None
+    text_reader = create_text_reader(args) if use_ocr else None
+
+    def open_source():
+        camera = open_camera(args.camera, args.stream)
+        if args.stream and any(flip):
+            camera = OrientedSource(camera, *flip)
+        return camera
 
     def process(frame):
         if not args.stream and not args.no_mirror:
@@ -706,7 +801,7 @@ def main() -> None:
 
     try:
         serial_sender.send_if_changed("UNBEKANNT")
-        reader = LatestFrameReader(lambda: open_camera(args.camera, args.stream))
+        reader = LatestFrameReader(open_source)
         predictor = LatestPrediction(reader, process, args.frame_timeout)
         last_sequence = 0
         stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
@@ -749,14 +844,29 @@ def main() -> None:
             )
             cv2.putText(frame, status, (20, frame.shape[0] - 48), cv2.FONT_HERSHEY_SIMPLEX,
                         0.55, (230, 230, 230), 2)
+            if text_reader is not None:
+                # OCR braucht das ungespiegelte Rohbild ohne eingezeichnete Rahmen.
+                if latest is not None and now - latest.received_at <= args.frame_timeout:
+                    text_reader.offer_frame(latest.image)
+                draw_text_reader(frame, text_reader)
             cv2.imshow(WINDOW_TITLE, frame)
             key = cv2.waitKey(20) & 0xFF
             if key in (ord("q"), ord("Q"), 27) or cv2.getWindowProperty(WINDOW_TITLE, cv2.WND_PROP_VISIBLE) < 1:
                 break
+            if text_reader is not None:
+                if key in (ord("t"), ord("T")):
+                    if not text_reader.request():
+                        print(f"Texterkennung gerade nicht moeglich: {text_reader.status}")
+                elif key in (ord("r"), ord("R")):
+                    text_reader.repeat()
+                elif key in (ord("s"), ord("S")):
+                    text_reader.stop_speaking()
     finally:
         # Ausgang sofort zuruecksetzen, bevor wir auf Hintergrund-Threads warten.
         serial_sender.close()
         cv2.destroyAllWindows()
+        if text_reader is not None:
+            text_reader.close()
         if predictor is not None:
             predictor.close()
         if reader is not None:
