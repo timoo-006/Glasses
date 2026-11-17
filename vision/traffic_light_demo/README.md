@@ -13,6 +13,15 @@ ueberstimmen. Die YOLO-Mindestbewertung liegt standardmaessig bei 0,20.
 
 ## Einrichtung
 
+Ein eigenes trainiertes Modell kann mit `--model PFAD_ZU_BEST.PT`
+und `--model-mode state` verwendet werden. In diesem Modus kommt die Farbe
+direkt aus der YOLO-Klasse, ohne HSV- oder Formpruefung. Unterstuetzt sind
+`pedestrian_red/pedestrian_green` und `red/yellow/green/off`.
+Die Mindestkonfidenz wird separat mit `--state-confidence 0.60` eingestellt;
+die zeitliche Bestaetigung bleibt aktiv. Das erste Fussgaengermodell wurde
+am 17.11.2026 trainiert und mit der Laptopkamera ausprobiert. Gewichte werden
+separat uebergeben und sind nicht in Git. Anleitung: [Training](../traffic_light_training/README.md).
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -30,8 +39,12 @@ Vor dem ersten Start das Modell `models/yolo26n.pt` bereitstellen; siehe
 Halte ein gut beleuchtetes Ampelbild innerhalb des eingezeichneten Rahmens vor
 die Kamera. Eine erkannte Ampel wird mit einem blauen YOLO-Rahmen markiert. Die
 farbige Lampe braucht einen sichtbaren Kontrast zu ihrer Umgebung. Eine Farbe
-muss eine volle Sekunde lang stabil erkannt werden, bevor sie oben als
+muss ueber mindestens eine Sekunde und in mindestens fuenf verschiedenen
+ausgewerteten Bildern erkannt werden, bevor sie oben als
 Ampelzustand angezeigt und gegebenenfalls an den ESP gesendet wird.
+Kurze Erkennungsluecken bis 0,2 s duerfen die Bestaetigung ueberbruecken;
+eine andere Farbe beginnt die Bestaetigung neu. Laengere Verarbeitungspausen
+setzen die Bestaetigung zurueck. Wiederholte Anzeige desselben Frames zaehlt nicht.
 Wenn die bestaetigte Farbe verschwindet, wechselt der Zustand bereits nach etwa
 0,3 Sekunden auf `UNBEKANNT`; kurze andere Fehlfarben verhindern das nicht.
 Druecke `Q` oder `Esc`, um das Programm zu beenden und die Kamera freizugeben.
@@ -53,10 +66,54 @@ sein. Der ESP benoetigt bereits eine laufende MJPEG-Webserver-Firmware.
 Das Streambild wird nicht gespiegelt. Die Auswertung erfolgt weiterhin auf
 dem Laptop. Fuer diesen Eingang wird kein `--port` benoetigt.
 
-Bekannte Grenzen: Der aktuelle Streamleser verarbeitet Bilder der Reihe nach;
-bei langsamer Erkennung kann Verzoegerung entstehen. WLAN-Abbrueche werden
-noch nicht automatisch durch Wiederverbinden behandelt. Nach einem Abbruch
-Verbindung pruefen und das Programm neu starten.
+Kameraempfang, Modellauswertung und Anzeige laufen getrennt. Der Empfang
+behaelt nur das neueste dekodierte Bild. Die Auswertung holt uebersprungene
+Bilder nicht nach. Nach Lesefehlern wird die Verbindung automatisch erneut
+aufgebaut. Auch beim Warten auf die Verbindung bleibt das Fenster bedienbar.
+
+Ohne aktuelles Bild oder aktuelles Auswertungsergebnis wechselt die Anzeige
+auf `UNBEKANNT` und zeigt einen Hinweis statt eines eingefrorenen Livebilds.
+Die Altersgrenze betraegt standardmaessig 0,5 s ab Empfang am Laptop und kann
+mit `--frame-timeout 0.3` strenger eingestellt werden. Ein erkannter
+Verbindungsabbruch setzt den Zustand sofort zurueck. Alte Ergebnisse aus einer
+vorherigen Verbindung werden verworfen.
+
+Die Anzeige nennt das Bildalter **ab Empfang** und die Geschwindigkeit der
+Auswertung. Das ist keine Messung der gesamten Verzoegerung ab Kamerasensor:
+Puffer im ESP und Netzwerk bleiben moeglich. Fuer den Praxistest eine Uhr
+oder eine Bewegung vor der Kamera mit der Anzeige vergleichen.
+
+Trainiertes Fussgaengermodell mit ESP (Modellpfad und IP anpassen):
+
+```powershell
+.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --state-confidence 0.60 --stream http://172.20.10.2:81/stream
+```
+
+Standard ist CPU-Auswertung bei 640 Pixeln YOLO-Eingangsgroesse.
+`--imgsz 960` erlaubt einen Vergleich mit hoeherer Aufloesung; `--device 0`
+nutzt eine kompatible NVIDIA-GPU mit CUDA-PyTorch. Eine groessere Aufloesung
+kann auf dem Laptop zu langsam sein. Bei dauerhaftem Hinweis "Warte auf
+aktuelle Auswertung" zuerst Geschwindigkeit und Bildalter pruefen, statt die
+Altersgrenze ungeprueft zu erhoehen.
+
+## Test mit der Brille
+
+1. Rot und Gruen bestaetigen lassen, danach Ampel aus dem Bild nehmen.
+2. Abstand, Bewegung und Szenen ohne Ampel pruefen.
+3. Bei bestaetigter Farbe ESP ausschalten oder WLAN trennen: `UNBEKANNT`
+   muss nach spaetestens etwa 0,5 s ohne frisches Bild erscheinen. Die Anzeige
+   muss weiterhin bedienbar sein.
+4. Verbindung wiederherstellen: neues Bild und erneute Farbbestaetigung abwarten.
+5. Sichtbare Verzoegerung mit einer Uhr/Bewegung vergleichen und notieren.
+
+Gelbe Fussgaengersignale und Fahrzeugampeln sind keine Klassen des
+Fussgaengermodells. Unbekannte Signale koennen trotzdem falsch klassifiziert
+werden. Auch die Auswahl der fuer die eigene Querung relevanten Ampel ist
+noch nicht geloest. Am 17.11.2026 verlief ein erster Erkennungstest ueber den
+ESP-Stream mit Moritz' bisheriger Kamerafirmware erfolgreich. Die 26 Offline-Tests
+decken unter anderem Bildausfall, Wiederverbindung und Zustandswechsel ab.
+WLAN-Ausfall, Wiederverbindung und tatsaechliche Verzoegerung sind noch mit
+der Hardware zu pruefen. Die neue Platinen-Firmware wurde dabei nicht getestet.
 
 ## Optionale Ausgabe an den ESP
 
@@ -64,7 +121,7 @@ Verbindung pruefen und das Programm neu starten.
 .\.venv\Scripts\python.exe traffic_light_detector.py --port COM5
 ```
 
-Gesendet werden nur Zustandswechsel als Text, zum Beispiel:
+Gesendet werden Zustandswechsel und alle 0,5 s der aktuelle Zustand, zum Beispiel:
 
 ```text
 TRAFFIC_LIGHT:ROT
@@ -73,4 +130,9 @@ TRAFFIC_LIGHT:GRUEN
 TRAFFIC_LIGHT:UNBEKANNT
 ```
 
-Der ESP benoetigt dafuer spaeter eine passende serielle Empfangsfirmware.
+Beim normalen Beenden wird nochmals `TRAFFIC_LIGHT:UNBEKANNT` gesendet.
+Ein abgezogenes Kabel oder ein Prozessabsturz kann diese letzte Nachricht
+verhindern. Der Empfaenger muss deshalb selbst bei ausbleibenden Nachrichten
+auf `UNBEKANNT` wechseln (z.B. nach 1,5 s). Diese Empfaengerfunktion ist hier
+nicht implementiert; die WLAN-Kamerafirmware wird durch diese Aenderung nicht
+veraendert. Fuer den reinen ESP-Kamerastream bleibt `--port` unnoetig.

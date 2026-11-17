@@ -10,12 +10,14 @@ import argparse
 import math
 import os
 import time
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+from state_model import STATE_COLORS, model_classes
+from live_capture import LatestFrameReader, LatestPrediction, MjpegStream, fresh_prediction
 
 
 WINDOW_TITLE = "Lokale Ampelerkennung - Q zum Beenden"
@@ -42,6 +44,19 @@ class Detection:
 class TrafficLightBox:
     confidence: int
     bounds: tuple[int, int, int, int]
+    label: str = "traffic light"
+
+
+def state_detection(box: TrafficLightBox | None) -> Detection | None:
+    """Use the trained class directly; never apply HSV in state mode."""
+    if box is None:
+        return None
+    color = STATE_COLORS[box.label]
+    if color == "UNBEKANNT":
+        return None
+    x1, y1, x2, y2 = box.bounds
+    return Detection(color, box.confidence, ((x1+x2)//2, (y1+y2)//2),
+                     max(1, min(x2-x1, y2-y1)//2), "MODELL", box.bounds)
 
 
 COLOR_RULES = {
@@ -278,21 +293,28 @@ def find_signal_color(
 
 
 class YoloTrafficLightDetector:
-    """Sucht mit einem lokal gespeicherten COCO-Modell echte Ampelobjekte."""
+    """Sucht Ampeln mit einem COCO- oder trainierten Zustandsmodell."""
 
     TRAFFIC_LIGHT_CLASS = 9
 
-    def __init__(self, model_path: Path, confidence: float) -> None:
+    def __init__(self, model_path: Path, confidence: float, mode: str = "coco-hsv",
+                 device: str = "cpu", imgsz: int = 640) -> None:
+        if not 0 < confidence <= 1:
+            raise ValueError("Confidence muss groesser als 0 und hoechstens 1 sein.")
         if not model_path.is_file():
             raise FileNotFoundError(
                 f"YOLO-Modell fehlt: {model_path}\n"
                 "Das Modell muss einmal heruntergeladen werden."
             )
 
+        Path(os.environ["YOLO_CONFIG_DIR"]).mkdir(parents=True, exist_ok=True)
         from ultralytics import YOLO
 
         self._model = YOLO(str(model_path))
         self._confidence = confidence
+        self._classes = model_classes(self._model.names, mode)
+        self._device = device
+        self._imgsz = imgsz
 
     def warm_up(self) -> None:
         """Initialisiert das Modell vor dem Oeffnen der Kamera."""
@@ -302,10 +324,10 @@ class YoloTrafficLightDetector:
     def _predict(self, frame: np.ndarray):
         return self._model.predict(
             source=frame,
-            classes=[self.TRAFFIC_LIGHT_CLASS],
+            classes=list(self._classes),
             conf=self._confidence,
-            imgsz=640,
-            device="cpu",
+            imgsz=self._imgsz,
+            device=self._device,
             verbose=False,
         )[0]
 
@@ -321,7 +343,10 @@ class YoloTrafficLightDetector:
 
         coordinates = result.boxes.xyxy.cpu().numpy()
         confidences = result.boxes.conf.cpu().numpy()
-        for coordinates_row, confidence in zip(coordinates, confidences):
+        classes = result.boxes.cls.cpu().numpy()
+        for coordinates_row, confidence, class_id in zip(coordinates, confidences, classes):
+            if int(class_id) not in self._classes or confidence < self._confidence:
+                continue
             x1, y1, x2, y2 = (int(value) for value in coordinates_row)
             x1 = max(0, min(frame_width - 1, x1))
             y1 = max(0, min(frame_height - 1, y1))
@@ -337,6 +362,7 @@ class YoloTrafficLightDetector:
             traffic_light = TrafficLightBox(
                 confidence=int(round(float(confidence) * 100)),
                 bounds=(x1, y1, x2, y2),
+                label=self._classes[int(class_id)],
             )
             if best is None or score > best[0]:
                 best = (score, traffic_light)
@@ -351,55 +377,85 @@ class StableResult:
         self,
         color_confirmation_seconds: float = 1.0,
         unknown_confirmation_seconds: float = 0.3,
+        min_confidence: int = 72,
+        gap_tolerance_seconds: float = 0.2,
+        min_frames: int = 5,
+        max_observation_gap: float = 0.5,
     ) -> None:
         self.color_confirmation_seconds = color_confirmation_seconds
         self.unknown_confirmation_seconds = unknown_confirmation_seconds
+        self.min_confidence = min_confidence
+        self.gap_tolerance_seconds = gap_tolerance_seconds
+        self.min_frames = min_frames
+        self.max_observation_gap = max_observation_gap
+        self.reset()
+
+    def reset(self) -> None:
+        """Bei fehlenden/frueheren Bildern keine Bestaetigung weiterverwenden."""
         self._confirmed_color = "UNBEKANNT"
         self._candidate_color: str | None = None
         self._candidate_since = 0.0
         self._confirmed_color_missing_since: float | None = None
+        self._candidate_missing_since: float | None = None
+        self._candidate_frames = 0
+        self._last_update: float | None = None
 
-    def update(self, detection: Detection | None) -> tuple[str, str, float]:
+    def update(self, detection: Detection | None, now: float | None = None) -> tuple[str, str, float]:
         """Gibt bestaetigte Farbe, aktuellen Kandidaten und Fortschritt zurueck."""
-        accepted = detection is not None and detection.confidence >= 72
+        accepted = detection is not None and detection.confidence >= self.min_confidence
         observed_color = detection.color if accepted else "UNBEKANNT"
-        now = time.monotonic()
+        now = time.monotonic() if now is None else now
+        if self._last_update is not None:
+            if now <= self._last_update:
+                return self.status(now)  # Doppelte Frames zaehlen nicht als Beleg.
+            if now - self._last_update > self.max_observation_gap:
+                self.reset()
+        self._last_update = now
 
-        # Eine echte Farbe muss eine volle Sekunde ohne Farbwechsel bestehen.
-        if observed_color == "UNBEKANNT":
+        # Kurze Erkennungsluecken tolerieren, Gegenfarben starten immer neu.
+        if (self._candidate_missing_since is not None
+                and now - self._candidate_missing_since > self.gap_tolerance_seconds):
             self._candidate_color = None
-        elif observed_color != self._candidate_color:
-            self._candidate_color = observed_color
-            self._candidate_since = now
+        if observed_color == "UNBEKANNT":
+            if self._candidate_missing_since is None:
+                self._candidate_missing_since = now
+        else:
+            if observed_color != self._candidate_color:
+                self._candidate_color = observed_color
+                self._candidate_since = now
+                self._candidate_frames = 0
+            self._candidate_missing_since = None
+            self._candidate_frames += 1
 
-        color_elapsed = now - self._candidate_since
-        if (
-            self._candidate_color is not None
-            and color_elapsed >= self.color_confirmation_seconds
-        ):
-            self._confirmed_color = self._candidate_color
-            self._confirmed_color_missing_since = None
-
-        # Ist die zuletzt bestaetigte Farbe nicht mehr da, geht der Zustand
-        # schneller auf UNBEKANNT. Andere kurze Fehlfarben halten das nicht auf.
+        # Zuerst die alte Farbe entfernen, erst danach einen Kandidaten bestaetigen.
         if self._confirmed_color != "UNBEKANNT":
             if observed_color == self._confirmed_color:
                 self._confirmed_color_missing_since = None
             else:
                 if self._confirmed_color_missing_since is None:
                     self._confirmed_color_missing_since = now
-                unknown_elapsed = now - self._confirmed_color_missing_since
-                if unknown_elapsed >= self.unknown_confirmation_seconds:
+                if now - self._confirmed_color_missing_since >= self.unknown_confirmation_seconds:
                     self._confirmed_color = "UNBEKANNT"
                     self._confirmed_color_missing_since = None
+        if (
+            self._candidate_color is not None
+            and observed_color == self._candidate_color
+            and now - self._candidate_since >= self.color_confirmation_seconds
+            and self._candidate_frames >= self.min_frames
+        ):
+            self._confirmed_color = self._candidate_color
+            self._confirmed_color_missing_since = None
+        return self.status(now)
 
+    def status(self, now: float) -> tuple[str, str, float]:
         if self._confirmed_color_missing_since is not None:
             unknown_elapsed = now - self._confirmed_color_missing_since
             candidate_color = "UNBEKANNT"
             progress = min(1.0, unknown_elapsed / self.unknown_confirmation_seconds)
         elif self._candidate_color is not None and self._candidate_color != self._confirmed_color:
             candidate_color = self._candidate_color
-            progress = min(1.0, color_elapsed / self.color_confirmation_seconds)
+            progress = min(1.0, max(0, now - self._candidate_since) / self.color_confirmation_seconds,
+                           self._candidate_frames / self.min_frames)
         else:
             candidate_color = self._confirmed_color
             progress = 1.0
@@ -408,15 +464,17 @@ class StableResult:
 
 
 class SerialResultSender:
-    """Sendet Zustandswechsel optional als Textzeile an einen ESP."""
+    """Sendet Aenderungen und alle 0,5 s ein Lebenszeichen an den ESP."""
 
     def __init__(self, port: str | None) -> None:
         self._connection = None
         self._last_sent: str | None = None
+        self._last_sent_at = float("-inf")
         if port:
             import serial
 
-            self._connection = serial.Serial(port=None, baudrate=115200, timeout=0.1)
+            self._connection = serial.Serial(port=None, baudrate=115200, timeout=0.1,
+                                             write_timeout=0.1)
             self._connection.dtr = False
             self._connection.rts = False
             self._connection.port = port
@@ -424,52 +482,33 @@ class SerialResultSender:
             time.sleep(1.5)
             print(f"Serielle Ausgabe aktiv: {port} mit 115200 Baud")
 
-    def send_if_changed(self, color: str) -> None:
-        if self._connection is None or color == self._last_sent:
+    def send_if_changed(self, color: str, force: bool = False) -> None:
+        now = time.monotonic()
+        if self._connection is None:
+            return
+        if not force and color == self._last_sent and now - self._last_sent_at < 0.5:
             return
         message = f"TRAFFIC_LIGHT:{color}\n"
-        self._connection.write(message.encode("ascii"))
-        self._connection.flush()
+        try:
+            self._connection.write(message.encode("ascii"))
+        except OSError:
+            print("Serielle Verbindung unterbrochen; Ausgabe beendet.")
+            self._connection.close()
+            self._connection = None
+            return
+        if color != self._last_sent:
+            print(message.strip())
         self._last_sent = color
-        print(message.strip())
+        self._last_sent_at = now
 
     def close(self) -> None:
         if self._connection is not None:
-            self._connection.close()
-
-
-class MjpegStream:
-    """Liest einzelne JPEG-Bilder robust aus einem ESP32-MJPEG-Stream."""
-
-    def __init__(self, url: str) -> None:
-        self._response = urllib.request.urlopen(url, timeout=5)
-        self._buffer = bytearray()
-
-    def isOpened(self) -> bool:
-        return self._response is not None
-
-    def set(self, _property: int, _value: float) -> bool:
-        return False
-
-    def read(self) -> tuple[bool, np.ndarray | None]:
-        while self._response is not None:
-            self._buffer.extend(self._response.read(4096))
-            start = self._buffer.find(b"\xff\xd8")
-            end = self._buffer.find(b"\xff\xd9", start + 2) if start >= 0 else -1
-            if start >= 0 and end >= 0:
-                jpeg = bytes(self._buffer[start : end + 2])
-                del self._buffer[: end + 2]
-                frame = cv2.imdecode(np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
-                if frame is not None:
-                    return True, frame
-            elif len(self._buffer) > 2_000_000:
-                del self._buffer[:-2]
-        return False, None
-
-    def release(self) -> None:
-        if self._response is not None:
-            self._response.close()
-            self._response = None
+            try:
+                self.send_if_changed("UNBEKANNT", force=True)
+            finally:
+                if self._connection is not None:
+                    self._connection.close()
+                    self._connection = None
 
 
 def draw_interface(
@@ -479,6 +518,7 @@ def draw_interface(
     stable_color: str,
     candidate_color: str,
     confirmation_progress: float,
+    stabilizer: StableResult,
 ) -> None:
     x1, y1, x2, y2 = detection_region(frame)
     cv2.rectangle(frame, (x1, y1), (x2, y2), (210, 210, 210), 2)
@@ -517,7 +557,7 @@ def draw_interface(
 
     if detection:
         color = DRAW_COLORS[detection.color]
-        if detection.kind == "FUSSGAENGER" and detection.bounds is not None:
+        if detection.kind in ("FUSSGAENGER", "MODELL") and detection.bounds is not None:
             symbol_x1, symbol_y1, symbol_x2, symbol_y2 = detection.bounds
             cv2.rectangle(
                 frame,
@@ -526,7 +566,7 @@ def draw_interface(
                 color,
                 3,
             )
-            detection_label = "Fussgaenger"
+            detection_label = "Modellzustand" if detection.kind == "MODELL" else "Fussgaenger"
         else:
             cv2.circle(frame, detection.center, detection.radius, color, 3)
             detection_label = "runde Lampe"
@@ -552,7 +592,8 @@ def draw_interface(
         2,
     )
     if candidate_color != stable_color:
-        confirmation_seconds = 0.3 if candidate_color == "UNBEKANNT" else 1.0
+        confirmation_seconds = (stabilizer.unknown_confirmation_seconds if candidate_color == "UNBEKANNT"
+                                else stabilizer.color_confirmation_seconds)
         cv2.putText(
             frame,
             f"Bestaetigung {candidate_color}: "
@@ -615,7 +656,18 @@ def parse_arguments() -> argparse.Namespace:
         help="Minimale YOLO-Sicherheit zwischen 0 und 1 (Standard: 0.20)",
     )
     parser.add_argument("--no-mirror", action="store_true", help="Webcambild nicht spiegeln")
-    return parser.parse_args()
+    parser.add_argument("--model-mode", choices=("coco-hsv", "state"), default="coco-hsv",
+                        help="state: trainierte Farbklasse direkt verwenden, ohne HSV")
+    parser.add_argument("--state-confidence", type=float, default=0.60,
+                        help="Mindestkonfidenz des Zustandsmodells (Standard: 0.60)")
+    parser.add_argument("--device", default="cpu", help="cpu oder z.B. 0 fuer NVIDIA-GPU")
+    parser.add_argument("--imgsz", type=int, default=640, help="YOLO-Eingangsgroesse, z.B. 640 oder 960")
+    parser.add_argument("--frame-timeout", type=float, default=0.5,
+                        help="Maximales Bildalter seit Empfang in Sekunden (Standard: 0.5)")
+    args = parser.parse_args()
+    if args.imgsz < 32 or not math.isfinite(args.frame_timeout) or not 0 < args.frame_timeout <= 2:
+        parser.error("imgsz muss mindestens 32 sein; frame-timeout muss zwischen 0 und 2 liegen")
+    return args
 
 
 def main() -> None:
@@ -628,29 +680,63 @@ def main() -> None:
     print("Zum sicheren Beenden im Kamerafenster Q oder Esc druecken.")
     print("Lade lokales YOLO-Modell ...")
 
-    object_detector = YoloTrafficLightDetector(args.model, args.yolo_confidence)
+    confidence = args.state_confidence if args.model_mode == "state" else args.yolo_confidence
+    object_detector = YoloTrafficLightDetector(args.model, confidence, args.model_mode,
+                                               args.device, args.imgsz)
     object_detector.warm_up()
     print(f"YOLO bereit: {args.model}")
 
-    camera = open_camera(args.camera, args.stream)
     serial_sender = SerialResultSender(args.port)
-    stabilizer = StableResult()
+    # State detections have already passed the YOLO threshold. The old 72-point
+    # heuristic score is only meaningful for the HSV/shape classifier.
+    stabilizer = StableResult(min_confidence=0 if args.model_mode == "state" else 72,
+                              max_observation_gap=args.frame_timeout)
+    reader = None
+    predictor = None
+
+    def process(frame):
+        if not args.stream and not args.no_mirror:
+            frame = cv2.flip(frame, 1)
+        traffic_light = object_detector.find_best(frame)
+        if args.model_mode == "state":
+            detection = state_detection(traffic_light)
+        else:
+            detection = find_signal_color(frame, traffic_light.bounds) if traffic_light else None
+        return frame, traffic_light, detection
 
     try:
+        serial_sender.send_if_changed("UNBEKANNT")
+        reader = LatestFrameReader(lambda: open_camera(args.camera, args.stream))
+        predictor = LatestPrediction(reader, process, args.frame_timeout)
+        last_sequence = 0
+        stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
+        cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL)
         while True:
-            success, frame = camera.read()
-            if not success:
-                raise RuntimeError("Von der Kamera kam kein Bild.")
-            if not args.stream and not args.no_mirror:
-                frame = cv2.flip(frame, 1)
-
-            traffic_light = object_detector.find_best(frame)
-            detection = (
-                find_signal_color(frame, traffic_light.bounds)
-                if traffic_light is not None
-                else None
-            )
-            stable_color, candidate_color, confirmation_progress = stabilizer.update(detection)
+            latest, capture_status = reader.snapshot()
+            prediction, error = predictor.snapshot()
+            now = time.monotonic()
+            fresh = fresh_prediction(latest, prediction, now, args.frame_timeout)
+            if fresh and error is None:
+                frame, traffic_light, detection = prediction.value
+                frame = frame.copy()
+                if prediction.frame.sequence != last_sequence:
+                    last_sequence = prediction.frame.sequence
+                    stable_color, candidate_color, confirmation_progress = stabilizer.update(
+                        detection, now=prediction.frame.received_at)
+                status = (f"Bildalter ab Empfang: {now - prediction.frame.received_at:.2f} s"
+                          f" | Auswertung: {1 / max(prediction.seconds, .001):.1f} Bilder/s")
+            else:
+                stabilizer.reset()
+                stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
+                traffic_light = detection = None
+                # Ein eingefrorenes Kamerabild nicht weiter als Livebild darstellen.
+                frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+                if error:
+                    status = error
+                elif latest is None or now - latest.received_at > args.frame_timeout:
+                    status = "Kein aktuelles Bild | " + capture_status
+                else:
+                    status = "Warte auf aktuelle Auswertung"
             serial_sender.send_if_changed(stable_color)
             draw_interface(
                 frame,
@@ -659,17 +745,23 @@ def main() -> None:
                 stable_color,
                 candidate_color,
                 confirmation_progress,
+                stabilizer,
             )
-
+            cv2.putText(frame, status, (20, frame.shape[0] - 48), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.55, (230, 230, 230), 2)
             cv2.imshow(WINDOW_TITLE, frame)
-            key = cv2.waitKey(1) & 0xFF
-            if key in (ord("q"), ord("Q"), 27):
+            key = cv2.waitKey(20) & 0xFF
+            if key in (ord("q"), ord("Q"), 27) or cv2.getWindowProperty(WINDOW_TITLE, cv2.WND_PROP_VISIBLE) < 1:
                 break
     finally:
-        camera.release()
+        # Ausgang sofort zuruecksetzen, bevor wir auf Hintergrund-Threads warten.
         serial_sender.close()
         cv2.destroyAllWindows()
-        print("Kamera freigegeben. Programm beendet.")
+        if predictor is not None:
+            predictor.close()
+        if reader is not None:
+            reader.close()
+        print("Programm beendet.")
 
 
 if __name__ == "__main__":

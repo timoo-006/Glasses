@@ -20,8 +20,10 @@ Weitere Hardwaredetails stehen in der Board-Library.
 ## Stand
 
 - Die Ampelerkennung wurde mit der Notebookkamera und einem ESP-WLAN-Stream getestet.
-- Das Training eines eigenen Zustandsmodells ist vorbereitet. Eine gemessene
-  Verbesserung durch dieses Training liegt noch nicht vor.
+- Ein eigenes Modell fuer rote und gruene Fussgaengerampeln wurde trainiert.
+  Der Vergleich auf Ampel-Pilot zeigt eine Verbesserung. Erste Tests mit
+  Laptopkamera und ESP-Stream mit Moritz' bisheriger Kamerafirmware waren
+  erfolgreich. Feldtests und Ausfalltests an der Hardware stehen noch aus.
 - Die Firmware ist an die Board-Library angepasst und lässt sich mit ESP-IDF 6.1
   bauen. Der Test dieser Integration an der Platine steht noch aus.
 - Die OCR-Erweiterung liegt auf dem Branch `moritz` und ist hier noch nicht integriert.

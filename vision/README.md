@@ -1,17 +1,24 @@
 # Ampelerkennung mit XIAO ESP32-S3 Sense
 
 Uni-Prototyp: Eine Laptopkamera oder ein ESP32-MJPEG-Stream liefert Bilder.
-Die Erkennung laeuft auf dem Laptop. YOLO sucht Ampelgehaeuse; HSV-Farbfilter
-und Formpruefungen bestimmen darin die Signalfarbe. Ergebnisse werden zeitlich
+Die Erkennung laeuft auf dem Laptop. Das trainierte Fussgaengermodell erkennt
+Rot und Gruen direkt. Alternativ sucht das COCO-Modell Ampelgehaeuse und
+HSV-Farbfilter bestimmen darin die Signalfarbe. Ergebnisse werden zeitlich
 stabilisiert. Es werden keine Kamerabilder gespeichert oder in eine Cloud gesendet.
 
 ## Projektstand
 
 - Laptopkamera und ESP-WLAN-Stream wurden erfolgreich mit der Erkennung getestet.
 - Standard: YOLO-Konfidenz 0,20; Farbe ca. 1 s bestaetigen; Verlust ca. 0,3 s.
-- Fussgaengersymbole und Handydisplay-Tests sind noch nicht robust.
-- Training fuer vier Ampelzustaende ist vorbereitet, ein trainiertes eigenes
-  Modell ist in diesem Verzeichnis nicht enthalten.
+- Das erste [Fussgaengermodell](traffic_light_training/README.md) wurde am
+  17.11.2026 trainiert. Erste Tests mit Laptopkamera und ESP-Stream mit
+  Moritz' bisheriger Kamerafirmware verliefen gut. Feldtests stehen noch aus.
+- Modellauswahl: `--model <Pfad> --model-mode state --state-confidence 0.60`.
+  Modellgewichte werden separat verteilt. Fahrzeugampeln/Gelb sind nicht
+  Bestandteil dieses Zweiklassenmodells.
+- Kameraempfang und Auswertung laufen im Hintergrund ohne Bildwarteschlange.
+  Bei veralteten Bildern (> 0,5 s ab Empfang) erscheint `UNBEKANNT`;
+  Verbindungsfehler loesen automatische Wiederverbindungsversuche aus.
 - Die Erkennung ist ein Forschungsprototyp, keine verlaessliche Querungshilfe.
 
 ## Ordner
