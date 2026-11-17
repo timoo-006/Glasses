@@ -88,6 +88,24 @@ passende Empfangsfirmware; sie steuert den WLAN-Webserver nicht automatisch.
 Weitere Hinweise: [Erkennung](traffic_light_demo/README.md),
 [Training](traffic_light_training/README.md), [Firmware](sample_project/README.md).
 
+## Ampel- und Texterkennung per Skript
+
+Die Skripte richten zusaetzlich die optionale Texterkennung ein und starten
+alles mit dem Fussgaengermodell. Aus `vision` ausfuehren, unter Windows
+`.bat` statt `.sh`:
+
+```bash
+./setup.sh   # einmalig mit Internet: .venv, .venv-paddle, OCR-Modelle
+./start.sh   # Fussgaengermodell, ESP automatisch suchen, Texterkennung an
+```
+
+`start.sh` sucht den ESP unter `iip-brille.local`, `iip-brille`,
+`ampel-esp.local` und `192.168.4.1`. Wird er nicht gefunden, die IP aus dem
+USB-Monitor angeben: `./start.sh --esp 192.168.1.156`.
+Im Bildfenster: `T` Text erkennen und vorlesen, `R` wiederholen,
+`S` Vorlesen stoppen, `Q` beenden. Details:
+[Texterkennung](traffic_light_demo/README.md#texterkennung-optional).
+
 ## Git und lokale Dateien
 
 Dieser Projektteil liegt unter `vision/`. Die `.gitignore` im Repository-Stamm
