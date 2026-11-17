@@ -129,5 +129,7 @@ und auch Bilder ohne Ampel, Bewegung, Gegenlicht und verschiedene Abstände
 prüfen. Aus Tests mit Handydisplays allein lässt sich keine robuste Erkennung
 im Strassenraum ableiten.
 
-Datensätze, Gewichte und Trainingsläufe sind von Git ausgeschlossen.
+Datensätze und Trainingsläufe sind von Git ausgeschlossen. Das getestete
+`traffic_light_demo/models/pedestrian_best.pt` ist als gezielte Ausnahme
+enthalten; andere Gewichte bleiben lokal.
 Offline-Tests: `python -m unittest discover -s tests -v`.

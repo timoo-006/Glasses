@@ -14,7 +14,8 @@ stabilisiert. Es werden keine Kamerabilder gespeichert oder in eine Cloud gesend
   17.11.2026 trainiert. Erste Tests mit Laptopkamera und ESP-Stream mit
   Moritz' bisheriger Kamerafirmware verliefen gut. Feldtests stehen noch aus.
 - Modellauswahl: `--model <Pfad> --model-mode state --state-confidence 0.60`.
-  Modellgewichte werden separat verteilt. Fahrzeugampeln/Gelb sind nicht
+  Das Modell liegt unter `traffic_light_demo/models/pedestrian_best.pt`.
+  Fahrzeugampeln/Gelb sind nicht
   Bestandteil dieses Zweiklassenmodells.
 - Kameraempfang und Auswertung laufen im Hintergrund ohne Bildwarteschlange.
   Bei veralteten Bildern (> 0,5 s ab Empfang) erscheint `UNBEKANNT`;
@@ -49,7 +50,9 @@ py -m venv .\traffic_light_demo\.venv
 & .\traffic_light_demo\.venv\Scripts\python.exe -m pip install -r .\traffic_light_demo\requirements.txt
 ```
 
-Das Ausgangsmodell `yolo26n.pt` liegt bewusst nicht in Git.
+Das Fussgaengermodell ist bereits enthalten; dafuer ist kein Modelldownload noetig.
+Nur fuer die bisherige COCO-/HSV-Erkennung oder ein neues Training wird das
+Ausgangsmodell `yolo26n.pt` benoetigt. Es liegt nicht in Git.
 Ein vorhandenes Modell nach `traffic_light_demo/models/yolo26n.pt` kopieren
 oder einmal mit Internetverbindung laden:
 
@@ -64,13 +67,13 @@ finally { Pop-Location }
 Laptopkamera:
 
 ```powershell
-& .\traffic_light_demo\.venv\Scripts\python.exe .\traffic_light_demo\traffic_light_detector.py
+& .\traffic_light_demo\.venv\Scripts\python.exe .\traffic_light_demo\traffic_light_detector.py --model .\traffic_light_demo\models\pedestrian_best.pt --model-mode state --state-confidence 0.60
 ```
 
 ESP-Stream (IP-Adresse an das aktuelle WLAN anpassen):
 
 ```powershell
-& .\traffic_light_demo\.venv\Scripts\python.exe .\traffic_light_demo\traffic_light_detector.py --stream http://172.20.10.2:81/stream --yolo-confidence 0.20
+& .\traffic_light_demo\.venv\Scripts\python.exe .\traffic_light_demo\traffic_light_detector.py --model .\traffic_light_demo\models\pedestrian_best.pt --model-mode state --state-confidence 0.60 --stream http://172.20.10.2:81/stream
 ```
 
 Laptop und ESP muessen einander im WLAN erreichen. Das Streambild wird nicht
@@ -88,14 +91,15 @@ Weitere Hinweise: [Erkennung](traffic_light_demo/README.md),
 ## Git und lokale Dateien
 
 Dieser Projektteil liegt unter `vision/`. Die `.gitignore` im Repository-Stamm
-schliesst lokale Umgebungen, Modelle und generierte Dateien aus.
+schliesst lokale Umgebungen, weitere Modelle und generierte Dateien aus.
+Die gezielte Ausnahme ist das getestete Fussgaengermodell `pedestrian_best.pt`.
 
 Vor dem Commit mit `git status --short` und nach dem gezielten Staging mit
 `git diff --cached --stat` und `git diff --cached` pruefen, was hochgeladen wird.
 Eine `.gitignore` entfernt keine Dateien, die im Ziel-Repo bereits getrackt sind.
 Danach auf dem eigenen Branch committen und pushen.
 
-Nicht enthalten: Python-Umgebungen, Modelle, Datensaetze, Build-Ergebnisse,
+Nicht enthalten: Python-Umgebungen, weitere Modelle, Datensaetze, Build-Ergebnisse,
 private Testbilder, PC-spezifische IDE-Konfiguration und ZIP-Sicherungen.
 Abhaengigkeiten, Modelle und Datensaetze behalten ihre jeweiligen Lizenzen;
 dieses Verzeichnis vergibt keine neue Lizenz fuer Fremdmaterial.

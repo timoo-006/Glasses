@@ -20,6 +20,7 @@ compile_commands.json
 
 # Models, datasets, training output and local captures
 *.pt
+!/vision/traffic_light_demo/models/pedestrian_best.pt
 *.pth
 *.onnx
 *.tflite

@@ -19,8 +19,9 @@ direkt aus der YOLO-Klasse, ohne HSV- oder Formpruefung. Unterstuetzt sind
 `pedestrian_red/pedestrian_green` und `red/yellow/green/off`.
 Die Mindestkonfidenz wird separat mit `--state-confidence 0.60` eingestellt;
 die zeitliche Bestaetigung bleibt aktiv. Das erste Fussgaengermodell wurde
-am 17.11.2026 trainiert und mit der Laptopkamera ausprobiert. Gewichte werden
-separat uebergeben und sind nicht in Git. Anleitung: [Training](../traffic_light_training/README.md).
+am 17.11.2026 trainiert und mit Laptopkamera und ESP-Stream ausprobiert.
+Es liegt unter `models/pedestrian_best.pt` im Repository.
+Anleitung: [Training](../traffic_light_training/README.md).
 
 ```powershell
 python -m venv .venv
@@ -29,12 +30,15 @@ python -m venv .venv
 
 ## Start ohne ESP
 
-Vor dem ersten Start das Modell `models/yolo26n.pt` bereitstellen; siehe
-[Einrichtung im Repository](../README.md). Modellgewichte werden nicht mit Git verteilt.
+Mit dem enthaltenen Fussgaengermodell, aus diesem Ordner:
 
 ```powershell
-.\.venv\Scripts\python.exe traffic_light_detector.py
+.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --state-confidence 0.60
 ```
+
+Fuer die bisherige COCO-/HSV-Erkennung ohne diese Parameter zuerst
+`models/yolo26n.pt` separat bereitstellen; siehe
+[Einrichtung im Repository](../README.md).
 
 Halte ein gut beleuchtetes Ampelbild innerhalb des eingezeichneten Rahmens vor
 die Kamera. Eine erkannte Ampel wird mit einem blauen YOLO-Rahmen markiert. Die
