@@ -52,7 +52,7 @@ implementiert. Das ist insbesondere beim mobilen Einsatz zu berücksichtigen.
 | Adresse | Funktion |
 | --- | --- |
 | `/` | Livebild starten/stoppen, Akku, Signalstärke und Datenrate |
-| `/status` | Messwerte als JSON, ohne WLAN-Zugangsdaten |
+| `/status` | Messwerte und Touchpad-Zustand als JSON, ohne WLAN-Zugangsdaten |
 | `/capture` | Ein JPEG herunterladen, 1280 × 720 laut Library-Standard |
 | `:81/stream` | MJPEG-Stream für Browser oder Erkennung |
 | `/speedtest` | 4 MB zum Messen des Durchsatzes |
@@ -65,8 +65,33 @@ der Library geschaltet. XCLK verwendet LEDC Timer 0/Kanal 0.
 Der Stream hat eine zusätzliche Pause von 50 ms pro Bild. WLAN-Stromsparen
 bleibt aktiv. Das begrenzt die Last, ersetzt aber keine Temperaturmessung am
 fertigen Aufbau. Schärfe, Ausrichtung, Bildrate und Erwärmung müssen noch an
-der Platine geprüft werden. IMU, SD-NAND und Touch-Bedienung sind hier noch
-nicht angebunden. Einzelbilder werden auf dem verbundenen Gerät gespeichert.
+der Platine geprüft werden. IMU und SD-NAND sind hier noch nicht angebunden.
+Einzelbilder werden auf dem verbundenen Gerät gespeichert.
+
+## Touchpads für die Ampelerkennung
+
+| Pad | ESP32-S3-GPIO (Touch-Kanal) | Aktuelle Belegung |
+| --- | --- | --- |
+| TP1 | GPIO1 | Ampelerkennung auf dem Laptop pausieren oder fortsetzen |
+| TP2 | GPIO2 | Walk wählen |
+| TP3 | GPIO4 | Drive wählen |
+
+Die GPIOs entsprechen der [Pinbelegung der Rev A2](../IIP_Brille/src/brille_pins.h).
+Die Aktionen stehen in `actions[]` in [touch_controls.c](main/touch_controls.c)
+in der Reihenfolge TP1, TP2, TP3. Falls ein GPIO in einem anderen Firmware-Teil
+bereits verwendet wird, den entsprechenden Eintrag vor dem Build auf
+`NO_ACTION` setzen. Die Ampelsteuerung registriert diesen Touch-Kanal dann
+nicht. Beispiel: `{ TOGGLE_RECOGNITION, SELECT_WALK, NO_ACTION }` gibt TP3 frei.
+
+Die Firmware startet im Modus Walk mit eingeschalteter Erkennung und stellt
+den aktuellen Bedienzustand in `/status` bereit. Die Laptop-Demo liest ihn
+mit `--esp-touch`. Beim Einschalten die Pads kurz unberührt lassen, damit
+der Ruhewert erfasst wird. Längeres Halten löst die Aktion nur einmal aus.
+Pause betrifft die Erkennung. Die Kamera liefert den Stream weiter.
+
+Für die Bedienung per Laptop-Tastatur `--esp-touch` weglassen. Die Firmware
+wurde mit ESP-IDF 6.1 gebaut. Die Auslösung und Empfindlichkeit der Pads sind
+noch an der Rev-A2-Platine zu prüfen.
 
 ## Akkuüberwachung
 

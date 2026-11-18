@@ -17,6 +17,7 @@
 #include "network.h"
 #include "power_policy.h"
 #include "http_helpers.h"
+#include "touch_controls.h"
 
 #if !CONFIG_SPIRAM_MODE_QUAD
 #error "IIP Rev A2 requires QUAD PSRAM; Octal conflicts with GPIO33-37"
@@ -105,14 +106,19 @@ static esp_err_t status_handler(httpd_req_t *req)
     int mv = atomic_load(&s_battery_mv);
     wifi_ap_record_t ap;
     int rssi = esp_wifi_sta_get_ap_info(&ap) == ESP_OK ? ap.rssi : 0;
-    char json[360];
+    touch_controls_state_t touch = touch_controls_state();
+    char json[480];
     int n = snprintf(json, sizeof(json),
         "{\"rssi\":%d,\"fps\":%u,\"kbps\":%u,\"battery_mv\":%d,\"battery_percent\":%d,"
-        "\"battery_low\":%s,\"battery_valid\":%s,\"camera_active\":%s,\"connected\":%s,\"setup_seconds\":%d}",
+        "\"battery_low\":%s,\"battery_valid\":%s,\"camera_active\":%s,\"connected\":%s,\"setup_seconds\":%d,"
+        "\"touch_ready\":%s,\"recognition_enabled\":%s,\"recognition_mode\":\"%s\",\"touch_revision\":%lu}",
         rssi, atomic_load(&s_fps), atomic_load(&s_kbps), mv,
         mv >= BRILLE_AKKU_KEINER_MV ? brille_akku_prozent(mv) : -1,
         mv < BRILLE_AKKU_WARN_MV ? "true" : "false", mv >= BRILLE_AKKU_KEINER_MV ? "true" : "false",
-        atomic_load(&s_camera_active) ? "true" : "false", network_connected() ? "true" : "false", network_setup_seconds());
+        atomic_load(&s_camera_active) ? "true" : "false", network_connected() ? "true" : "false", network_setup_seconds(),
+        touch.ready ? "true" : "false", touch.enabled ? "true" : "false",
+        touch.drive ? "drive" : "walk", (unsigned long)touch.revision);
+    if (n < 0 || (size_t)n >= sizeof(json)) return ESP_FAIL;
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     return httpd_resp_send(req, json, n);
@@ -183,6 +189,7 @@ void app_main(void)
     s_camera_mutex = xSemaphoreCreateMutex();
     ESP_ERROR_CHECK(s_camera_mutex ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(battery_task, "battery_guard", 3072, NULL, 7, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
+    if (touch_controls_start() != ESP_OK) ESP_LOGW(TAG, "Touch-Task konnte nicht gestartet werden");
 
     esp_err_t err = network_start();
     if (err != ESP_OK) { ESP_LOGE(TAG, "WLAN-Start fehlgeschlagen: %s", esp_err_to_name(err)); sleep_now(false); }

@@ -100,6 +100,78 @@ kann auf dem Laptop zu langsam sein. Bei dauerhaftem Hinweis "Warte auf
 aktuelle Auswertung" zuerst Geschwindigkeit und Bildalter pruefen, statt die
 Altersgrenze ungeprueft zu erhoehen.
 
+## Fahrzeugmodell testen und Konflikte pruefen
+
+Das separat trainierte ATLAS-Modell kann allein mit `--model` und
+`--model-mode state` getestet werden. Dafuer `vehicle_atlas_v1_best.pt` aus
+der Trainingsuebergabe bereitstellen. Beispiel aus diesem Ordner, wenn die
+Datei lokal unter `models/` liegt:
+
+```powershell
+.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\vehicle_atlas_v1_best.pt --model-mode state --imgsz 640
+```
+
+Fuer die Fussgaengererkennung mit Gegenprobe kommt das ATLAS-Modell per
+`--vehicle-model` dazu:
+
+```powershell
+.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --vehicle-model .\models\vehicle_atlas_v1_best.pt --vehicle-imgsz 640
+```
+
+Mit `--stream` statt Laptopkamera klappt derselbe Aufruf ueber WLAN. Die
+Gegenprobe wertet dasselbe Bild aus, wenn das Fussgaengermodell einen Treffer
+hat. Bei mindestens 50 % Ueberlappung der kleineren Box zaehlt ein Fahrzeugtreffer
+in Rot, Gelb oder Aus gegen Fussgaenger-Gruen und Fahrzeug-Gruen gegen
+Fussgaenger-Rot als Konflikt. Ein Konflikt setzt die Ausgabe sofort auf
+`UNBEKANNT` und startet die Farbbestaetigung neu. Die Anzeige markiert den
+Widerspruch. Ohne passenden Fahrzeugtreffer gilt die normale Bestaetigung.
+
+`--vehicle-imgsz` aendert die Eingabegroesse der Gegenprobe. Bei einem
+640-x-480-Stream fuegt eine hoehere Eingabegroesse dem Kamerabild keine
+Details hinzu. Ob die Erkennung davon profitiert, mit dem echten Stream
+vergleichen. Die Gegenprobe prueft Farbwidersprueche. Die sichere Zuordnung
+zur eigenen Querung bleibt offen.
+
+## Walk, Drive und Pause testen
+
+Das Fussgaengermodell ist bereits unter `models/` enthalten. Fuer den
+Modusfilter `vehicle_atlas_v1_best.pt`, `art_pruefer_v1_best.pt` und
+`art_pruefer_v2_best.pt` aus der Trainingsuebergabe lokal in denselben
+Ordner kopieren. Dann aus diesem Ordner starten:
+
+```powershell
+.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --vehicle-model .\models\vehicle_atlas_v1_best.pt --art-model .\models\art_pruefer_v1_best.pt --art-model-v2 .\models\art_pruefer_v2_best.pt --imgsz 640 --vehicle-imgsz 640
+```
+
+Im Fenster waehlt **W** Walk und **D** Drive. Mit **P** pausieren und
+fortsetzen. V2 beurteilt die leuchtende Lampe in Graustufen. Ist kein
+passender Ausschnitt vorhanden, beurteilt V1 das Gehaeuse. Mit
+`--debug-art` erscheinen Version, Klasse und Konfidenz im Terminal.
+Unter 15 px Boxbreite oder 0,70 Konfidenz gilt die Art als `unklar`
+(`--min-art-px`, `--art-confidence`). Dann kommt nur ein roter Treffer
+fuer die Bestaetigung infrage. Die Farbkonfliktpruefung bleibt in Walk aktiv.
+
+Drive merkt sich nach der Farbbestaetigung die rote Fahrzeugampel, die der
+Bildmitte am naechsten liegt. Danach wertet sie nur die zugeordnete Box aus.
+Eine ueberlappende Box kann den Farbwechsel belegen. Ein Treffer
+mit Abstandskriterium allein muss dieselbe Farbe haben. Bei einer Luecke
+erscheint sofort `UNBEKANNT`; nach 1 s ohne passende Box gilt die Ampel als
+verloren und die Demo wartet erneut auf Rot. Wer bei Gruen startet, braucht
+einen einzelnen gruenen Fahrzeugtreffer nahe der Bildmitte ueber 2 s. Die
+Schwellen sind mit `--drive-*` einstellbar und als Startwerte gedacht.
+Moduswechsel und Pause setzen jede Bestaetigung zurueck.
+
+Im Laptop-Test hat Drive die gezeigten Schweizer Fussgaengerampeln besser
+ausgefiltert. Stehen eine rote und eine gruene Fahrzeugampel dicht
+nebeneinander, bleibt die Zuordnung zur eigenen Spur unsicher. Die Leistung
+mit der Brillenkamera steht noch aus.
+
+Fuer die Touchpads den Aufruf mit `--stream http://<ESP-IP>:81/stream` und
+`--esp-touch` ergaenzen. Dann bestimmt die Rev-A2-Firmware den Modus und
+ob die Erkennung laeuft. Bei ausbleibendem Touch-Status zeigt die Demo
+`UNBEKANNT`. Die Pinbelegung steht im [Firmware-README](../../firmware/README.md#touchpads-für-die-ampelerkennung).
+Mit Q oder Esc beenden.
+
 ## Test mit der Brille
 
 1. Rot und Gruen bestaetigen lassen, danach Ampel aus dem Bild nehmen.
