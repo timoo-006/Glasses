@@ -37,7 +37,7 @@ Weitere Hardwaredetails stehen in der Board-Library.
 | Valentin Müller | Kameralogik und Ampelerkennung |
 | Moritz Rast | Software und Unterstützung beim 3D-Design |
 
-Das getestete Fussgaengermodell liegt unter
-`vision/traffic_light_demo/models/pedestrian_best.pt` im Repository.
-Weitere Modelle, Trainingsdaten, Python-Umgebungen und Build-Dateien bleiben lokal.
+Die [vier Modelle](vision/traffic_light_demo/models/README.md) für Walk und
+Drive liegen im Repository. Für den Teamtest siehe [Ampel-Demo](vision/traffic_light_demo/README.md#walk-drive-und-pause-testen).
+Andere Gewichte, Trainingsdaten, Python-Umgebungen und Build-Dateien bleiben lokal.
 Die Erkennung ist ein Prototyp und noch keine verlässliche Querungshilfe.
