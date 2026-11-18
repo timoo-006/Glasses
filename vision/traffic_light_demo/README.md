@@ -191,6 +191,52 @@ decken unter anderem Bildausfall, Wiederverbindung und Zustandswechsel ab.
 WLAN-Ausfall, Wiederverbindung und tatsaechliche Verzoegerung sind noch mit
 der Hardware zu pruefen. Die neue Platinen-Firmware wurde dabei nicht getestet.
 
+## Texterkennung (optional)
+
+Mit `--ocr` erkennt das Programm auf Tastendruck Text im grauen Rahmen und
+liest ihn vor. Die Ampelerkennung laeuft dabei weiter. Ohne `--ocr` aendert
+sich nichts, und die OCR-Pakete werden nicht gebraucht.
+
+| Taste | Funktion |
+| ----- | -------- |
+| `T`   | Text im aktuellen Bild erkennen und anschliessend vorlesen |
+| `R`   | Zuletzt erkannten Text noch einmal vorlesen |
+| `S`   | Vorlesen stoppen |
+
+Einrichtung am einfachsten mit `../setup.sh` bzw. `..\setup.bat`. Von Hand:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-ocr.txt
+.\.venv\Scripts\python.exe -m pip install --no-deps easyocr==1.7.2
+.\.venv\Scripts\python.exe text_reader.py --engine easyocr --download-models
+```
+
+EasyOCR kommt absichtlich mit `--no-deps`, sonst zieht es
+`opencv-python-headless` nach und das Kamerafenster funktioniert nicht mehr.
+Standard ist PaddleOCR in einer eigenen Umgebung `.venv-paddle`, weil es ein
+eigenes OpenCV und numpy mitbringt. Das Programm startet es selbst im
+Hintergrund (`paddle_ocr_worker.py`). Fehlt `.venv-paddle`, weicht es
+automatisch auf EasyOCR aus. Die Modelle liegen danach in `models/easyocr`
+und `models/paddleocr` (nicht in Git), die Texterkennung laeuft offline.
+
+Start mit ESP und Fussgaengermodell:
+
+```powershell
+.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --state-confidence 0.60 --esp --ocr
+```
+
+| Option | Bedeutung |
+| ------ | --------- |
+| `--esp [ADRESSE]` | ESP suchen (`iip-brille.local`, `iip-brille`, `ampel-esp.local`, `192.168.4.1`) oder Adresse angeben |
+| `--flip-stream`, `--flip-vertical` | ESP-Bild seitenverkehrt bzw. kopfueber korrigieren, beide zusammen = 180 Grad |
+| `--photo-url`, `--no-photo` | OCR liest standardmaessig ein Einzelfoto von `http://<ESP>/capture`; `--no-photo` nimmt stattdessen das schaerfste Streambild |
+| `--ocr-engine paddle\|easyocr` | Texterkennung waehlen (Standard: paddle) |
+| `--ocr-languages de,en` | Sprachen; PaddleOCR nutzt nur die erste |
+| `--voice NAME` | Stimme fuer das Vorlesen (Windows SAPI, macOS `say`, Linux espeak) |
+
+Die Texterkennung bekommt das ungespiegelte Kamerabild ohne eingezeichnete
+Rahmen. Gelesen wird nur Text, der im grauen Rahmen in der Bildmitte liegt.
+
 ## Optionale Ausgabe an den ESP
 
 ```powershell
