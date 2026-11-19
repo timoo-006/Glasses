@@ -50,7 +50,10 @@ py -m venv .\traffic_light_demo\.venv
 & .\traffic_light_demo\.venv\Scripts\python.exe -m pip install -r .\traffic_light_demo\requirements.txt
 ```
 
-Das Fussgaengermodell ist bereits enthalten; dafuer ist kein Modelldownload noetig.
+Die [Modelle fuer Walk und Drive](traffic_light_demo/models/README.md) sind
+bereits enthalten. Den vollstaendigen Startbefehl fuer beide Modi findest du
+in der [Demo-Anleitung](traffic_light_demo/README.md#walk-drive-und-pause-testen).
+
 Nur fuer die bisherige COCO-/HSV-Erkennung oder ein neues Training wird das
 Ausgangsmodell `yolo26n.pt` benoetigt. Es liegt nicht in Git.
 Ein vorhandenes Modell nach `traffic_light_demo/models/yolo26n.pt` kopieren
@@ -110,7 +113,8 @@ Im Bildfenster: `T` Text erkennen und vorlesen, `R` wiederholen,
 
 Dieser Projektteil liegt unter `vision/`. Die `.gitignore` im Repository-Stamm
 schliesst lokale Umgebungen, weitere Modelle und generierte Dateien aus.
-Die gezielte Ausnahme ist das getestete Fussgaengermodell `pedestrian_best.pt`.
+Die gezielten Ausnahmen sind die vier veroeffentlichten Demo-Gewichte in
+`traffic_light_demo/models/`.
 
 Vor dem Commit mit `git status --short` und nach dem gezielten Staging mit
 `git diff --cached --stat` und `git diff --cached` pruefen, was hochgeladen wird.

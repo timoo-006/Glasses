@@ -102,10 +102,8 @@ Altersgrenze ungeprueft zu erhoehen.
 
 ## Fahrzeugmodell testen und Konflikte pruefen
 
-Das separat trainierte ATLAS-Modell kann allein mit `--model` und
-`--model-mode state` getestet werden. Dafuer `vehicle_atlas_v1_best.pt` aus
-der Trainingsuebergabe bereitstellen. Beispiel aus diesem Ordner, wenn die
-Datei lokal unter `models/` liegt:
+Das ATLAS-Modell liegt unter `models/vehicle_atlas_v1_best.pt`. Zum
+Einzeltest aus diesem Ordner starten:
 
 ```powershell
 .\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\vehicle_atlas_v1_best.pt --model-mode state --imgsz 640
@@ -134,10 +132,8 @@ zur eigenen Querung bleibt offen.
 
 ## Walk, Drive und Pause testen
 
-Das Fussgaengermodell ist bereits unter `models/` enthalten. Fuer den
-Modusfilter `vehicle_atlas_v1_best.pt`, `art_pruefer_v1_best.pt` und
-`art_pruefer_v2_best.pt` aus der Trainingsuebergabe lokal in denselben
-Ordner kopieren. Dann aus diesem Ordner starten:
+Alle vier Modelle liegen unter `models/`. Nach der Einrichtung der
+Python-Umgebung aus diesem Ordner starten:
 
 ```powershell
 .\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --vehicle-model .\models\vehicle_atlas_v1_best.pt --art-model .\models\art_pruefer_v1_best.pt --art-model-v2 .\models\art_pruefer_v2_best.pt --imgsz 640 --vehicle-imgsz 640
