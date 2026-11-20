@@ -392,13 +392,15 @@ class TextReadAloud:
         region: Callable[[np.ndarray], tuple[int, int, int, int]] | None = None,
         engine: str = DEFAULT_ENGINE,
         photo: Callable[[], np.ndarray] | None = None,
+        speaker: TextSpeaker | None = None,
     ) -> None:
         self._languages = languages
         self._model_dir = model_dir
         self._engine = engine
         self._region = region
         self._photo = photo
-        self._speaker = TextSpeaker(voice)
+        # Die Webapp ersetzt die Sprachausgabe des Laptops durch den Browser.
+        self._speaker = speaker if speaker is not None else TextSpeaker(voice)
         self._recognizer: TextRecognizer | None = None
         self._lock = threading.Lock()
         self._busy = True
@@ -438,6 +440,17 @@ class TextReadAloud:
             if not self._busy and self._speaker.is_speaking():
                 return "Lese vor ... S: Stopp"
             return self._status
+
+    @property
+    def ready(self) -> bool:
+        """Modelle geladen; False auch, wenn die Texterkennung nicht verfuegbar ist."""
+        return self._recognizer is not None
+
+    @property
+    def busy(self) -> bool:
+        """Laedt gerade Modelle oder erkennt gerade Text."""
+        with self._lock:
+            return self._busy
 
     def request(self) -> bool:
         """Startet Foto oder Bildserie, sofern gerade nichts laeuft."""

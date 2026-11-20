@@ -233,6 +233,72 @@ Start mit ESP und Fussgaengermodell:
 Die Texterkennung bekommt das ungespiegelte Kamerabild ohne eingezeichnete
 Rahmen. Gelesen wird nur Text, der im grauen Rahmen in der Bildmitte liegt.
 
+## Webapp (Handy)
+
+`web_server.py` startet dieselbe Erkennung ohne Kamerafenster und stellt sie
+als Webseite bereit. Der Laptop rechnet; ein Handy im selben WLAN oder
+Hotspot zeigt das Ergebnis an und spricht es. Kamerabilder werden nur im
+Arbeitsspeicher verarbeitet. Zum Livebild der Entwickleransicht gehen sie als
+JPEG an den Browser, gespeichert wird nichts.
+
+```bash
+../start_web.sh        # Windows: ..\start_web.bat
+```
+
+Das Skript nimmt dieselben Einstellungen wie `start.sh` (Fussgaengermodell,
+ESP-Suche, Texterkennung). Liegen `vehicle_atlas_v1_best.pt` und
+`art_pruefer_v1_best.pt` (optional `art_pruefer_v2_best.pt`) unter `models/`,
+laedt es sie mit und schaltet Drive und die Touchpads frei. Weitere Optionen
+werden durchgereicht, z. B. `--web-port 8080` oder `--window` fuer das
+zusaetzliche Kamerafenster. Alle Optionen von `traffic_light_detector.py`
+gelten auch hier.
+
+Ohne Brille nimmt `../start_web.sh --webcam` die Laptopkamera statt des ESP
+(andere Kamera: zusaetzlich `--camera 1`). Walk, Drive und Pause gehen dann
+ueber die Webapp, die Touchpads entfallen. Texterkennung nutzt das normale
+Kamerabild, Schrift muss also nah und gross im Bild sein. macOS fragt beim
+ersten Start nach der Kameraerlaubnis fuer das Terminal.
+
+Das Livebild der Entwickleransicht laeuft mit 15 Bildern/s. `--video-fps 25`
+macht es fluessiger, `--video-fps 5` schont ein schwaches WLAN. Die
+Hauptansicht am Handy laedt kein Video.
+
+Nach dem Start stehen Adresse und QR-Code im Terminal, z. B.
+`http://172.20.10.4:8000`. Am Laptop zeigt `http://localhost:8000/entwickler`
+Livebild, Messwerte und denselben QR-Code.
+
+Bedienung am Handy:
+
+- **Start** schaltet den Ton auf diesem Geraet ein. Browser spielen Ton
+  erst nach einem Antippen ab.
+- **Ampel:** Ansage bei jedem Wechsel (Rot, Gruen, Gelb). „Keine Ampel“ erst
+  nach 3 s ohne Ampel. Solange Gruen gilt, kommt alle 1,5 s ein kurzer Ton.
+  Die Ampelansage unterbricht das Vorlesen von Text.
+- **Text lesen** entspricht `T`, **Wiederholen** `R`, **Stopp** `S`. Der
+  Text wird auf allen verbundenen Geraeten mit eingeschaltetem Ton vorgelesen.
+- **Walk/Drive/Pause** entsprechen `W`, `D` und `P`. Webapp und Touchpads
+  duerfen beide umschalten; die letzte Aktion gilt. Ohne Walk/Drive-Modelle
+  gibt es nur Walk und Pause.
+- Weitere Ansagen: Kamera getrennt oder wieder verbunden, Pause, Moduswechsel
+  und Verbindungsverlust zum Laptop (danach alle 5 s ein Warnton).
+- Jedes Geraet hat einen eigenen Ton-Schalter. Die Entwickleransicht startet
+  ohne Ton.
+
+Hinweise fuer den Hotspot-Betrieb:
+
+- Beim iPhone-Hotspot „Kompatibilitaet maximieren“ einschalten; der ESP32
+  kann nur 2,4 GHz.
+- Beim ersten Start die Firewall-Frage am Laptop mit „Zulassen“ beantworten.
+  Unter Windows das Hotspot-Netz als privates Netzwerk einstufen.
+- Ueber `http://` (ohne Zertifikat) darf die Seite den Bildschirm nicht wach
+  halten. Fuer Demos die automatische Bildschirmsperre am Handy ausschalten,
+  sonst pausiert der Browser die Ansagen.
+- Die Ansagen kommen immer von der Seite selbst, auch wenn VoiceOver oder
+  TalkBack laufen. Alle Knoepfe sind fuer Screenreader beschriftet.
+
+Die Webapp ist wie die Erkennung ein Forschungsprototyp und keine
+verlaessliche Querungshilfe.
+
 ## Optionale Ausgabe an den ESP
 
 ```powershell

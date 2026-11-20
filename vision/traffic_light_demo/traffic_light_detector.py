@@ -14,7 +14,7 @@ import math
 import os
 import time
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import cv2
@@ -761,7 +761,8 @@ def open_camera(index: int, stream_url: str | None) -> cv2.VideoCapture | MjpegS
     return camera
 
 
-def parse_arguments() -> argparse.Namespace:
+def build_parser() -> argparse.ArgumentParser:
+    """Gemeinsame Optionen fuer das Kamerafenster und die Webapp (web_server.py)."""
     parser = argparse.ArgumentParser(description="Lokale Ampelerkennung per Webcam")
     parser.add_argument("--camera", type=int, default=0, help="Kameraindex, normalerweise 0")
     parser.add_argument(
@@ -837,7 +838,15 @@ def parse_arguments() -> argparse.Namespace:
     ocr.add_argument("--ocr-engine", choices=OCR_ENGINES, default=DEFAULT_ENGINE,
                      help="Texterkennung: paddle oder easyocr (Standard: paddle)")
     ocr.add_argument("--voice", help="Stimme fuer das Vorlesen, z. B. Hedda oder Anna")
-    args = parser.parse_args()
+    return parser
+
+
+def parse_arguments() -> argparse.Namespace:
+    parser = build_parser()
+    return validate_arguments(parser, parser.parse_args())
+
+
+def validate_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) -> argparse.Namespace:
     if min(args.imgsz, args.vehicle_imgsz) < 32:
         parser.error("imgsz und vehicle-imgsz muessen mindestens 32 sein")
     if not math.isfinite(args.frame_timeout) or not 0 < args.frame_timeout <= 2:
@@ -870,7 +879,8 @@ def parse_arguments() -> argparse.Namespace:
     return args
 
 
-def create_text_reader(args: argparse.Namespace) -> TextReadAloud:
+def create_text_reader(args: argparse.Namespace, speaker=None) -> TextReadAloud:
+    """speaker ersetzt die Sprachausgabe des Laptops, z. B. durch die Browser der Webapp."""
     languages = tuple(
         language.strip() for language in args.ocr_languages.split(",") if language.strip()
     )
@@ -879,215 +889,343 @@ def create_text_reader(args: argparse.Namespace) -> TextReadAloud:
         photo_url = args.photo_url or photo_url_for(args.stream)
         print(f"Texterkennung nutzt hochaufgeloeste Fotos: {photo_url}")
         photo = functools.partial(fetch_photo, photo_url, args.flip_stream, args.flip_vertical)
-    print("T: Text im Bild erkennen und vorlesen, R: wiederholen, S: Vorlesen stoppen.")
+    if speaker is None:
+        print("T: Text im Bild erkennen und vorlesen, R: wiederholen, S: Vorlesen stoppen.")
     return TextReadAloud(languages, voice=args.voice, region=detection_region,
-                         engine=args.ocr_engine, photo=photo)
+                         engine=args.ocr_engine, photo=photo, speaker=speaker)
+
+
+def merge_touch_controls(
+    current: ModeControls | None,
+    remote: ModeControls | None,
+    seen_revision: int | None,
+    required: bool,
+) -> tuple[ModeControls | None, int | None]:
+    """Verbindet den Touchpad-Status der Brille mit der Bedienung am Laptop.
+
+    required=True (Kamerafenster mit --esp-touch): Nur die Brille bestimmt.
+    Ohne aktuellen Status wird gewartet (None).
+
+    required=False (Webapp): Wer zuletzt bedient hat, gilt. Ein neuer
+    Touch-Zaehlerstand uebernimmt Modus und Pause der Brille; sonst bleibt die
+    Auswahl aus der Webapp. Ohne Status laeuft die Erkennung weiter.
+
+    Gibt den neuen Bedienzustand und den zuletzt gesehenen Zaehlerstand zurueck.
+    """
+    if required:
+        return (current if remote == current else remote), seen_revision
+    if remote is None or remote.revision == seen_revision:
+        return current, seen_revision
+    if current is not None and (remote.mode, remote.enabled) == (current.mode, current.enabled):
+        # Gleicher Zustand: keine neue Bestaetigung anstossen.
+        return current, remote.revision
+    return remote, remote.revision
+
+
+@dataclass
+class EngineState:
+    """Ergebnis eines Durchlaufs, fuer das Kamerafenster und die Webapp."""
+
+    frame: np.ndarray
+    stable_color: str
+    candidate_color: str
+    confirmation_progress: float
+    status: str
+    controls: ModeControls | None
+    camera_ok: bool
+    conflict: bool
+    frame_age: float | None = None
+    analysis_fps: float | None = None
+
+
+class RecognitionEngine:
+    """Kamera, Auswertung, Bestaetigung und Texterkennung ohne eigenes Fenster.
+
+    main() zeigt die Ergebnisse im OpenCV-Fenster, web_server.py im Browser.
+    start(), step(), die Bedienmethoden und close() laufen alle im selben
+    Thread. Kamera, YOLO, Touch-Status und Texterkennung arbeiten selbst im
+    Hintergrund.
+    """
+
+    def __init__(self, args: argparse.Namespace, speaker=None, touch_required: bool = True) -> None:
+        self.args = args
+        self._touch_required = touch_required
+        self._flip = (getattr(args, "flip_stream", False), getattr(args, "flip_vertical", False))
+        if getattr(args, "esp", None) is not None and not args.stream:
+            # Zuerst den ESP suchen: Fehlt er, merkt man das, ohne auf YOLO zu warten.
+            try:
+                args.stream = find_esp(args.esp or None)
+            except RuntimeError as error:
+                raise SystemExit(str(error)) from None
+        if args.stream:
+            print(f"ESP32-Stream: {args.stream}")
+            print("Lokale Echtzeitverarbeitung auf dem Laptop, keine Speicherung.")
+        else:
+            print("Datenschutz: lokale Echtzeitverarbeitung, keine Speicherung.")
+        print("Lade lokales YOLO-Modell ...")
+
+        confidence = args.state_confidence if args.model_mode == "state" else args.yolo_confidence
+        self.object_detector = YoloTrafficLightDetector(args.model, confidence, args.model_mode,
+                                                        args.device, args.imgsz)
+        self.vehicle_detector = None
+        if args.vehicle_model:
+            if self.object_detector.class_labels != PEDESTRIAN_CLASSES:
+                raise ValueError("--model muss mit --vehicle-model ein Fussgaengermodell sein.")
+            self.vehicle_detector = YoloTrafficLightDetector(args.vehicle_model, args.state_confidence,
+                                                             "state", args.device, args.vehicle_imgsz)
+            if self.vehicle_detector.class_labels != VEHICLE_CLASSES:
+                raise ValueError("--vehicle-model braucht die Klassen red, yellow, green und off.")
+            self.vehicle_detector.warm_up()
+            print(f"Fahrzeugmodell als Gegenprobe bereit: {args.vehicle_model}")
+        self.classifier = None
+        if args.art_model:
+            from ampelart import AmpelartClassifier
+
+            if args.debug_art:
+                art_logger = logging.getLogger("ampelart")
+                art_logger.addHandler(logging.StreamHandler())
+                art_logger.setLevel(logging.DEBUG)
+            self.classifier = AmpelartClassifier(args.art_model, args.device, args.art_model_v2,
+                                                 args.min_art_px, args.art_confidence)
+            print("Walk/Drive per Brille (TP1/TP2/TP3)." if args.esp_touch
+                  else "W: Walk | D: Drive | P: Erkennung pausieren/fortsetzen")
+        self.object_detector.warm_up()
+        print(f"YOLO bereit: {args.model}")
+
+        self.serial_sender = SerialResultSender(args.port)
+        # State detections have already passed the YOLO threshold. The old 72-point
+        # heuristic score is only meaningful for the HSV/shape classifier.
+        self.stabilizer = StableResult(min_confidence=0 if args.model_mode == "state" else 72,
+                                       max_observation_gap=args.frame_timeout)
+        self._normal_confirmation_seconds = self.stabilizer.color_confirmation_seconds
+        self.drive_tracker = DriveTracker(args.drive_settings)
+        self.reader = None
+        self.predictor = None
+        self.touch_reader = None
+        self.touch_connected = False
+        self._touch_revision: int | None = None
+        self.controls = None if args.esp_touch and touch_required else ModeControls()
+        self.text_reader = create_text_reader(args, speaker) if getattr(args, "ocr", False) else None
+        self._last_controls = self.controls
+        self._last_sequence = 0
+        self._drive_box = None
+        self._result = ("UNBEKANNT", "UNBEKANNT", 1.0)
+
+    @property
+    def modes_available(self) -> bool:
+        """Walk/Drive gibt es nur mit Ampelart-Pruefer und Fahrzeugmodell."""
+        return self.classifier is not None
+
+    def _open_source(self):
+        camera = open_camera(self.args.camera, self.args.stream)
+        if self.args.stream and any(self._flip):
+            camera = OrientedSource(camera, *self._flip)
+        return camera
+
+    def _process(self, frame):
+        active_controls = self.controls
+        if not self.args.stream and not self.args.no_mirror:
+            frame = cv2.flip(frame, 1)
+        if active_controls is None or not active_controls.enabled:
+            return active_controls, FrameAnalysis(frame, None, None)
+        if self.classifier is None:
+            return active_controls, analyse_frame(frame, self.object_detector, self.args.model_mode,
+                                                  self.vehicle_detector)
+
+        analysis = analyse_mode_frame(frame, self.object_detector, self.vehicle_detector, self.classifier,
+                                      active_controls.mode)
+        return active_controls, analysis
+
+    def start(self) -> None:
+        self.serial_sender.send_if_changed("UNBEKANNT")
+        if self.args.esp_touch:
+            self.touch_reader = EspTouchReader(self.args.stream)
+        self.reader = LatestFrameReader(self._open_source)
+        self.predictor = LatestPrediction(self.reader, self._process, self.args.frame_timeout)
+
+    def step(self) -> EngineState:
+        """Ein Durchlauf: Zustand bestaetigen, Ausgang setzen, Bild beschriften."""
+        args = self.args
+        stabilizer, drive_tracker = self.stabilizer, self.drive_tracker
+        latest, capture_status = self.reader.snapshot()
+        prediction, error = self.predictor.snapshot()
+        now = time.monotonic()
+        if self.touch_reader is not None:
+            remote_controls = self.touch_reader.snapshot(now)
+            self.touch_connected = remote_controls is not None
+            self.controls, self._touch_revision = merge_touch_controls(
+                self.controls, remote_controls, self._touch_revision, self._touch_required)
+        controls = self.controls
+        stable_color, candidate_color, confirmation_progress = self._result
+        drive_box = self._drive_box
+        if controls is not self._last_controls:
+            stabilizer.reset()
+            stabilizer.color_confirmation_seconds = self._normal_confirmation_seconds
+            drive_tracker.reset()
+            drive_box = None
+            stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
+            self._last_controls = controls
+        fresh = fresh_prediction(latest, prediction, now, args.frame_timeout)
+        analysis = None
+        frame_age = analysis_fps = None
+        if fresh and error is None and controls is not None and controls.enabled:
+            source_controls, result = prediction.value
+            if source_controls is controls:
+                analysis = result
+        if analysis is not None:
+            frame = analysis.image.copy()
+            traffic_light, detection, conflict = analysis.traffic_light, analysis.detection, analysis.conflict
+            if prediction.frame.sequence != self._last_sequence:
+                self._last_sequence = prediction.frame.sequence
+                if conflict is not None or analysis.rejected_kind:
+                    # Ein verworfener Treffer soll keinen alten Zustand erhalten.
+                    stabilizer.reset()
+                if analysis.drive_boxes is not None:
+                    timestamp = prediction.frame.received_at
+                    drive_box, restart = drive_tracker.select(
+                        analysis.drive_boxes, (frame.shape[1], frame.shape[0]), detection_region(frame), timestamp)
+                    detection = state_detection(drive_box)
+                    if restart or detection is None or (stable_color == "GRUEN" and detection.color != "GRUEN"):
+                        stabilizer.reset()
+                    stabilizer.color_confirmation_seconds = drive_tracker.confirmation_seconds(
+                        drive_box, self._normal_confirmation_seconds)
+                stable_color, candidate_color, confirmation_progress = stabilizer.update(
+                    detection, now=prediction.frame.received_at)
+                if analysis.drive_boxes is not None:
+                    drive_tracker.remember_if_confirmed(drive_box, stable_color, prediction.frame.received_at)
+            frame_age = now - prediction.frame.received_at
+            analysis_fps = 1 / max(prediction.seconds, .001)
+            status = (f"Bildalter ab Empfang: {frame_age:.2f} s"
+                      f" | Auswertung: {analysis_fps:.1f} Bilder/s")
+            if analysis.drive_boxes is not None:
+                traffic_light, detection = drive_box, state_detection(drive_box)
+                status = f"{drive_tracker.phase} | {status}"
+            if analysis.rejected_kind:
+                status = "Ampelart passt nicht zum Modus oder ist unklar"
+        else:
+            stabilizer.reset()
+            drive_tracker.interrupt()
+            drive_box = None
+            stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
+            traffic_light = detection = conflict = None
+            # Ein eingefrorenes Kamerabild nicht weiter als Livebild darstellen.
+            frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+            if controls is None:
+                status = "Warte auf Touchpad-Status der Brille"
+            elif not controls.enabled:
+                status = "Erkennung pausiert"
+            elif error:
+                status = error
+            elif latest is None or now - latest.received_at > args.frame_timeout:
+                status = "Kein aktuelles Bild | " + capture_status
+            else:
+                status = "Warte auf aktuelle Auswertung"
+        self._result = (stable_color, candidate_color, confirmation_progress)
+        self._drive_box = drive_box
+        self.serial_sender.send_if_changed(stable_color)
+        draw_interface(
+            frame,
+            traffic_light,
+            detection,
+            stable_color,
+            candidate_color,
+            confirmation_progress,
+            stabilizer,
+            conflict,
+        )
+        if controls is not None and (self.classifier is not None or not controls.enabled):
+            label = controls.mode.capitalize() + (" / Pause" if not controls.enabled else "")
+            cv2.putText(frame, label, (max(260, frame.shape[1] - 165), 32),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, (230, 230, 230), 2)
+        cv2.putText(frame, status, (20, frame.shape[0] - 48), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.55, (230, 230, 230), 2)
+        camera_ok = latest is not None and now - latest.received_at <= args.frame_timeout
+        if self.text_reader is not None:
+            # OCR braucht das ungespiegelte Rohbild ohne eingezeichnete Rahmen.
+            if camera_ok:
+                self.text_reader.offer_frame(latest.image)
+            draw_text_reader(frame, self.text_reader)
+        return EngineState(frame, stable_color, candidate_color, confirmation_progress, status,
+                           controls, camera_ok, conflict is not None, frame_age, analysis_fps)
+
+    def handle_key(self, key: int) -> None:
+        """Tastatur im Kamerafenster: W/D/P und T/R/S."""
+        if self.classifier is not None and self.touch_reader is None:
+            self.controls = self.controls.with_key(key)
+        if self.text_reader is not None:
+            if key in (ord("t"), ord("T")):
+                self.request_text()
+            elif key in (ord("r"), ord("R")):
+                self.repeat_text()
+            elif key in (ord("s"), ord("S")):
+                self.stop_text()
+
+    def request_text(self) -> bool:
+        if self.text_reader is None:
+            return False
+        if not self.text_reader.request():
+            print(f"Texterkennung gerade nicht moeglich: {self.text_reader.status}")
+            return False
+        return True
+
+    def repeat_text(self) -> None:
+        if self.text_reader is not None:
+            self.text_reader.repeat()
+
+    def stop_text(self) -> None:
+        if self.text_reader is not None:
+            self.text_reader.stop_speaking()
+
+    def set_mode(self, mode: str) -> bool:
+        """Walk oder Drive aus der Webapp; die Touchpads koennen danach wieder umschalten."""
+        if mode not in ("walk", "drive") or not self.modes_available or self.controls is None:
+            return False
+        if self.controls.mode != mode:
+            self.controls = replace(self.controls, mode=mode)
+        return True
+
+    def set_enabled(self, enabled: bool) -> bool:
+        """Erkennung aus der Webapp pausieren (False) oder fortsetzen (True)."""
+        if self.controls is None:
+            return False
+        if self.controls.enabled != enabled:
+            self.controls = replace(self.controls, enabled=enabled)
+        return True
+
+    def release_output(self) -> None:
+        """Ausgang sofort zuruecksetzen, bevor auf Hintergrund-Threads gewartet wird."""
+        self.serial_sender.close()
+
+    def close(self) -> None:
+        self.release_output()
+        if self.text_reader is not None:
+            self.text_reader.close()
+        if self.predictor is not None:
+            self.predictor.close()
+        if self.reader is not None:
+            self.reader.close()
+        if self.touch_reader is not None:
+            self.touch_reader.close()
 
 
 def main() -> None:
     args = parse_arguments()
-    # Die neuen Optionen sind alle optional; ohne sie laeuft alles wie bisher.
-    use_ocr = getattr(args, "ocr", False)
-    flip = (getattr(args, "flip_stream", False), getattr(args, "flip_vertical", False))
-    if getattr(args, "esp", None) is not None and not args.stream:
-        # Zuerst den ESP suchen: Fehlt er, merkt man das, ohne auf YOLO zu warten.
-        try:
-            args.stream = find_esp(args.esp or None)
-        except RuntimeError as error:
-            raise SystemExit(str(error)) from None
-    if args.stream:
-        print(f"ESP32-Stream: {args.stream}")
-        print("Lokale Echtzeitverarbeitung auf dem Laptop, keine Speicherung.")
-    else:
-        print("Datenschutz: lokale Echtzeitverarbeitung, keine Speicherung.")
+    engine = RecognitionEngine(args)
     print("Zum sicheren Beenden im Kamerafenster Q oder Esc druecken.")
-    print("Lade lokales YOLO-Modell ...")
-
-    confidence = args.state_confidence if args.model_mode == "state" else args.yolo_confidence
-    object_detector = YoloTrafficLightDetector(args.model, confidence, args.model_mode,
-                                               args.device, args.imgsz)
-    vehicle_detector = None
-    if args.vehicle_model:
-        if object_detector.class_labels != PEDESTRIAN_CLASSES:
-            raise ValueError("--model muss mit --vehicle-model ein Fussgaengermodell sein.")
-        vehicle_detector = YoloTrafficLightDetector(args.vehicle_model, args.state_confidence,
-                                                    "state", args.device, args.vehicle_imgsz)
-        if vehicle_detector.class_labels != VEHICLE_CLASSES:
-            raise ValueError("--vehicle-model braucht die Klassen red, yellow, green und off.")
-        vehicle_detector.warm_up()
-        print(f"Fahrzeugmodell als Gegenprobe bereit: {args.vehicle_model}")
-    classifier = None
-    if args.art_model:
-        from ampelart import AmpelartClassifier
-
-        if args.debug_art:
-            art_logger = logging.getLogger("ampelart")
-            art_logger.addHandler(logging.StreamHandler())
-            art_logger.setLevel(logging.DEBUG)
-        classifier = AmpelartClassifier(args.art_model, args.device, args.art_model_v2,
-                                        args.min_art_px, args.art_confidence)
-        print("Walk/Drive per Brille (TP1/TP2/TP3)." if args.esp_touch
-              else "W: Walk | D: Drive | P: Erkennung pausieren/fortsetzen")
-    object_detector.warm_up()
-    print(f"YOLO bereit: {args.model}")
-
-    serial_sender = SerialResultSender(args.port)
-    # State detections have already passed the YOLO threshold. The old 72-point
-    # heuristic score is only meaningful for the HSV/shape classifier.
-    stabilizer = StableResult(min_confidence=0 if args.model_mode == "state" else 72,
-                              max_observation_gap=args.frame_timeout)
-    normal_confirmation_seconds = stabilizer.color_confirmation_seconds
-    drive_tracker = DriveTracker(args.drive_settings)
-    reader = None
-    predictor = None
-    touch_reader = None
-    controls = None if args.esp_touch else ModeControls()
-    text_reader = create_text_reader(args) if use_ocr else None
-
-    def open_source():
-        camera = open_camera(args.camera, args.stream)
-        if args.stream and any(flip):
-            camera = OrientedSource(camera, *flip)
-        return camera
-
-    def process(frame):
-        active_controls = controls
-        if not args.stream and not args.no_mirror:
-            frame = cv2.flip(frame, 1)
-        if active_controls is None or not active_controls.enabled:
-            return active_controls, FrameAnalysis(frame, None, None)
-        if classifier is None:
-            return active_controls, analyse_frame(frame, object_detector, args.model_mode, vehicle_detector)
-
-        analysis = analyse_mode_frame(frame, object_detector, vehicle_detector, classifier, active_controls.mode)
-        return active_controls, analysis
-
     try:
-        serial_sender.send_if_changed("UNBEKANNT")
-        if args.esp_touch:
-            touch_reader = EspTouchReader(args.stream)
-        reader = LatestFrameReader(open_source)
-        predictor = LatestPrediction(reader, process, args.frame_timeout)
-        last_sequence = 0
-        last_controls = controls
-        drive_box = None
-        stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
+        engine.start()
         cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL)
         while True:
-            latest, capture_status = reader.snapshot()
-            prediction, error = predictor.snapshot()
-            now = time.monotonic()
-            if touch_reader is not None:
-                remote_controls = touch_reader.snapshot(now)
-                if remote_controls != controls:
-                    controls = remote_controls
-            if controls is not last_controls:
-                stabilizer.reset()
-                stabilizer.color_confirmation_seconds = normal_confirmation_seconds
-                drive_tracker.reset()
-                drive_box = None
-                stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
-                last_controls = controls
-            fresh = fresh_prediction(latest, prediction, now, args.frame_timeout)
-            analysis = None
-            if fresh and error is None and controls is not None and controls.enabled:
-                source_controls, result = prediction.value
-                if source_controls is controls:
-                    analysis = result
-            if analysis is not None:
-                frame = analysis.image.copy()
-                traffic_light, detection, conflict = analysis.traffic_light, analysis.detection, analysis.conflict
-                if prediction.frame.sequence != last_sequence:
-                    last_sequence = prediction.frame.sequence
-                    if conflict is not None or analysis.rejected_kind:
-                        # Ein verworfener Treffer soll keinen alten Zustand erhalten.
-                        stabilizer.reset()
-                    if analysis.drive_boxes is not None:
-                        timestamp = prediction.frame.received_at
-                        drive_box, restart = drive_tracker.select(
-                            analysis.drive_boxes, (frame.shape[1], frame.shape[0]), detection_region(frame), timestamp)
-                        detection = state_detection(drive_box)
-                        if restart or detection is None or (stable_color == "GRUEN" and detection.color != "GRUEN"):
-                            stabilizer.reset()
-                        stabilizer.color_confirmation_seconds = drive_tracker.confirmation_seconds(
-                            drive_box, normal_confirmation_seconds)
-                    stable_color, candidate_color, confirmation_progress = stabilizer.update(
-                        detection, now=prediction.frame.received_at)
-                    if analysis.drive_boxes is not None:
-                        drive_tracker.remember_if_confirmed(drive_box, stable_color, prediction.frame.received_at)
-                status = (f"Bildalter ab Empfang: {now - prediction.frame.received_at:.2f} s"
-                          f" | Auswertung: {1 / max(prediction.seconds, .001):.1f} Bilder/s")
-                if analysis.drive_boxes is not None:
-                    traffic_light, detection = drive_box, state_detection(drive_box)
-                    status = f"{drive_tracker.phase} | {status}"
-                if analysis.rejected_kind:
-                    status = "Ampelart passt nicht zum Modus oder ist unklar"
-            else:
-                stabilizer.reset()
-                drive_tracker.interrupt()
-                drive_box = None
-                stable_color, candidate_color, confirmation_progress = "UNBEKANNT", "UNBEKANNT", 1.0
-                traffic_light = detection = conflict = None
-                # Ein eingefrorenes Kamerabild nicht weiter als Livebild darstellen.
-                frame = np.zeros((720, 1280, 3), dtype=np.uint8)
-                if controls is None:
-                    status = "Warte auf Touchpad-Status der Brille"
-                elif not controls.enabled:
-                    status = "Erkennung pausiert"
-                elif error:
-                    status = error
-                elif latest is None or now - latest.received_at > args.frame_timeout:
-                    status = "Kein aktuelles Bild | " + capture_status
-                else:
-                    status = "Warte auf aktuelle Auswertung"
-            serial_sender.send_if_changed(stable_color)
-            draw_interface(
-                frame,
-                traffic_light,
-                detection,
-                stable_color,
-                candidate_color,
-                confirmation_progress,
-                stabilizer,
-                conflict,
-            )
-            if classifier is not None and controls is not None:
-                label = controls.mode.capitalize() + (" / Pause" if not controls.enabled else "")
-                cv2.putText(frame, label, (max(260, frame.shape[1] - 165), 32),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.75, (230, 230, 230), 2)
-            cv2.putText(frame, status, (20, frame.shape[0] - 48), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.55, (230, 230, 230), 2)
-            if text_reader is not None:
-                # OCR braucht das ungespiegelte Rohbild ohne eingezeichnete Rahmen.
-                if latest is not None and now - latest.received_at <= args.frame_timeout:
-                    text_reader.offer_frame(latest.image)
-                draw_text_reader(frame, text_reader)
-            cv2.imshow(WINDOW_TITLE, frame)
+            state = engine.step()
+            cv2.imshow(WINDOW_TITLE, state.frame)
             key = cv2.waitKey(20) & 0xFF
             if key in (ord("q"), ord("Q"), 27) or cv2.getWindowProperty(WINDOW_TITLE, cv2.WND_PROP_VISIBLE) < 1:
                 break
-            if classifier is not None and touch_reader is None:
-                controls = controls.with_key(key)
-            if text_reader is not None:
-                if key in (ord("t"), ord("T")):
-                    if not text_reader.request():
-                        print(f"Texterkennung gerade nicht moeglich: {text_reader.status}")
-                elif key in (ord("r"), ord("R")):
-                    text_reader.repeat()
-                elif key in (ord("s"), ord("S")):
-                    text_reader.stop_speaking()
+            engine.handle_key(key)
     finally:
-        # Ausgang sofort zuruecksetzen, bevor wir auf Hintergrund-Threads warten.
-        serial_sender.close()
+        engine.release_output()
         cv2.destroyAllWindows()
-        if text_reader is not None:
-            text_reader.close()
-        if predictor is not None:
-            predictor.close()
-        if reader is not None:
-            reader.close()
-        if touch_reader is not None:
-            touch_reader.close()
+        engine.close()
         print("Programm beendet.")
 
 

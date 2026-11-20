@@ -2,7 +2,8 @@
 rem Richtet die Python-Umgebungen fuer Ampel- und Texterkennung ein und laedt
 rem die OCR-Modelle. Einmalig mit Internet ausfuehren, danach laeuft alles
 rem offline. Das Fussgaengermodell liegt schon im Repository.
-rem Eine schon eingerichtete Umgebung wird nicht veraendert.
+rem Eine schon eingerichtete Umgebung wird nicht veraendert; nur fehlende
+rem Pakete fuer die Webapp werden ergaenzt.
 rem Anderes Python waehlen: set PYTHON=py -3.12 und dann setup.bat
 setlocal
 cd /d "%~dp0traffic_light_demo"
@@ -18,6 +19,16 @@ if errorlevel 1 (
     .venv\Scripts\python.exe -m pip install --no-deps easyocr==1.7.2 || goto fehler
 ) else (
     echo Hauptumgebung .venv ist schon eingerichtet.
+)
+
+rem Webapp (Webserver und QR-Code); fehlt sie, wird sie auch in einer schon
+rem eingerichteten Umgebung nachinstalliert.
+.venv\Scripts\python.exe -m pip show -q fastapi uvicorn websockets segno >nul 2>&1
+if errorlevel 1 (
+    echo Installiere Pakete fuer die Webapp ...
+    .venv\Scripts\python.exe -m pip install -r requirements-web.txt || goto fehler
+) else (
+    echo Pakete fuer die Webapp sind schon installiert.
 )
 
 rem PaddleOCR braucht ein eigenes OpenCV und numpy und laeuft deshalb getrennt.
@@ -37,7 +48,7 @@ echo Pruefe OCR-Modelle, Download nur beim ersten Mal ...
 .venv\Scripts\python.exe text_reader.py --download-models || goto fehler
 
 echo.
-echo Fertig. Starten mit start.bat
+echo Fertig. Starten mit start_web.bat (Webapp) oder start.bat (Kamerafenster)
 pause
 exit /b 0
 

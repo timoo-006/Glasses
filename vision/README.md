@@ -109,6 +109,21 @@ Im Bildfenster: `T` Text erkennen und vorlesen, `R` wiederholen,
 `S` Vorlesen stoppen, `Q` beenden. Details:
 [Texterkennung](traffic_light_demo/README.md#texterkennung-optional).
 
+## Webapp fuer das Handy
+
+```bash
+./start_web.sh   # Windows: start_web.bat
+```
+
+Startet dieselbe Erkennung als Webapp. Laptop und ESP haengen am
+Handy-Hotspot (oder im selben WLAN). Das Handy oeffnet die Adresse bzw. den
+QR-Code aus dem Terminal, zeigt Ampelstatus und Text an und spricht beides.
+Am Laptop zeigt `http://localhost:8000/entwickler` das Livebild. Ohne Brille
+nimmt `./start_web.sh --webcam` die Laptopkamera (ohne Touchpads). `setup.sh`
+installiert die noetigen Pakete (`requirements-web.txt`) auch in eine schon
+eingerichtete Umgebung nach. Details:
+[Webapp](traffic_light_demo/README.md#webapp-handy).
+
 ## Git und lokale Dateien
 
 Dieser Projektteil liegt unter `vision/`. Die `.gitignore` im Repository-Stamm
