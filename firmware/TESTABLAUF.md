@@ -26,6 +26,17 @@ Ergebnisse und gemessene Werte nach dem Test hier ergänzen.
 - Nach einem Neustart ist erneut Setup erforderlich; keine Zugangsdaten aus
   einem vorherigen Start dürfen automatisch benutzt werden.
 
+## Touchpads
+
+- Starten, ohne die Pads zu beruehren. In `/status` erscheint nach der
+  Kalibrierung `touch_ready: true`, `recognition_mode: "walk"` und
+  `recognition_enabled: true`.
+- TP1 halten und loslassen. `recognition_enabled` wechselt einmal. Mit dem
+  naechsten Antippen laeuft die Erkennung wieder.
+- TP2/TP3 waehlen Walk/Drive. Mit `--esp-touch` muss die Laptop-Demo den
+  Modus anzeigen und die alte Farbbestaetigung verwerfen.
+- Beim Tragen und bei laufendem WLAN-Stream auf Fehlausloesungen achten.
+
 ## Kamera
 
 - Webseite öffnen: noch kein Kamerastart.
