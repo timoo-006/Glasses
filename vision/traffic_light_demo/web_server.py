@@ -366,6 +366,8 @@ def main() -> None:
     speaker = BrowserSpeaker()
     # Webapp und Touchpads duerfen beide umschalten; die letzte Aktion gilt.
     engine = demo.RecognitionEngine(args, speaker=speaker, touch_required=False)
+    # Ohne Text im Livebild: die Seite zeigt Zustand und Messwerte selbst an.
+    engine.show_overlay_text = False
     # Akkustand der Brille; die ESP-Adresse kennt die Engine nach der Suche.
     battery_reader = EspBatteryReader(args.stream) if args.esp is not None and args.stream else None
     hub = EngineHub(f"http://{lan_address()}:{args.web_port}")

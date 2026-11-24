@@ -612,18 +612,22 @@ def draw_interface(
     confirmation_progress: float,
     stabilizer: StableResult,
     conflict: TrafficLightBox | None = None,
+    text: bool = True,
 ) -> None:
+    """Zeichnet Rahmen und Erkennung ein. text=False laesst alle Beschriftungen
+    weg, ausser der Konfidenz an der erkannten Ampel (Webapp-Livebild)."""
     x1, y1, x2, y2 = detection_region(frame)
     cv2.rectangle(frame, (x1, y1), (x2, y2), (210, 210, 210), 2)
-    cv2.putText(
-        frame,
-        "Ampellicht innerhalb dieses Rahmens halten",
-        (x1 + 8, y1 + 26),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.58,
-        (240, 240, 240),
-        2,
-    )
+    if text:
+        cv2.putText(
+            frame,
+            "Ampellicht innerhalb dieses Rahmens halten",
+            (x1 + 8, y1 + 26),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.58,
+            (240, 240, 240),
+            2,
+        )
 
     if traffic_light:
         box_x1, box_y1, box_x2, box_y2 = traffic_light.bounds
@@ -637,7 +641,7 @@ def draw_interface(
             (255, 160, 40),
             2,
         )
-    else:
+    elif text:
         cv2.putText(
             frame,
             "YOLO: keine Ampel",
@@ -653,8 +657,9 @@ def draw_interface(
         cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 180, 255), 2)
         primary_color = STATE_COLORS[traffic_light.label]
         vehicle_color = "AUS" if conflict.label == "off" else STATE_COLORS[conflict.label]
-        cv2.putText(frame, f"Konflikt: Fussg. {primary_color} / Fahrzeug {vehicle_color}",
-                    (20, 108), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 180, 255), 2)
+        if text:
+            cv2.putText(frame, f"Konflikt: Fussg. {primary_color} / Fahrzeug {vehicle_color}",
+                        (20, 108), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 180, 255), 2)
     elif detection:
         color = DRAW_COLORS[detection.color]
         if detection.kind in ("FUSSGAENGER", "MODELL") and detection.bounds is not None:
@@ -670,16 +675,19 @@ def draw_interface(
         else:
             cv2.circle(frame, detection.center, detection.radius, color, 3)
             detection_label = "runde Lampe"
-        cv2.putText(
-            frame,
-            f"Pruefung {detection_label}: {detection.color} {detection.confidence}%",
-            (20, 108),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.75,
-            color,
-            2,
-        )
+        if text:
+            cv2.putText(
+                frame,
+                f"Pruefung {detection_label}: {detection.color} {detection.confidence}%",
+                (20, 108),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.75,
+                color,
+                2,
+            )
 
+    if not text:
+        return
     status_color = DRAW_COLORS[stable_color]
     cv2.rectangle(frame, (0, 0), (frame.shape[1], 46), (25, 25, 25), -1)
     cv2.putText(
@@ -954,6 +962,8 @@ class RecognitionEngine:
     def __init__(self, args: argparse.Namespace, speaker=None, touch_required: bool = True) -> None:
         self.args = args
         self._touch_required = touch_required
+        # False: Livebild ohne Beschriftungen (Webapp zeigt Zustand selbst an).
+        self.show_overlay_text = True
         self._flip = (getattr(args, "flip_stream", False), getattr(args, "flip_vertical", False),
                       getattr(args, "rotate", 0))
         if getattr(args, "esp", None) is not None and not args.stream:
@@ -1137,19 +1147,23 @@ class RecognitionEngine:
             confirmation_progress,
             stabilizer,
             conflict,
+            text=self.show_overlay_text,
         )
-        if controls is not None and (self.classifier is not None or not controls.enabled):
+        if self.show_overlay_text and controls is not None and (
+                self.classifier is not None or not controls.enabled):
             label = controls.mode.capitalize() + (" / Pause" if not controls.enabled else "")
             cv2.putText(frame, label, (max(260, frame.shape[1] - 165), 32),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.75, (230, 230, 230), 2)
-        cv2.putText(frame, status, (20, frame.shape[0] - 48), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55, (230, 230, 230), 2)
+        if self.show_overlay_text:
+            cv2.putText(frame, status, (20, frame.shape[0] - 48), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.55, (230, 230, 230), 2)
         camera_ok = latest is not None and now - latest.received_at <= args.frame_timeout
         if self.text_reader is not None:
             # OCR braucht das ungespiegelte Rohbild ohne eingezeichnete Rahmen.
             if camera_ok:
                 self.text_reader.offer_frame(latest.image)
-            draw_text_reader(frame, self.text_reader)
+            if self.show_overlay_text:
+                draw_text_reader(frame, self.text_reader)
         return EngineState(frame, stable_color, candidate_color, confirmation_progress, status,
                            controls, camera_ok, conflict is not None, frame_age, analysis_fps)
 
