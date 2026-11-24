@@ -47,10 +47,24 @@ int network_setup_seconds(void)
 bool network_request_from_setup(httpd_req_t *req)
 {
     if (!atomic_load(&s_setup) || atomic_load(&s_stopping)) return false;
-    struct sockaddr_in local = {0};
+    struct sockaddr_storage local = {0};
     socklen_t len = sizeof(local);
-    return getsockname(httpd_req_to_sockfd(req), (struct sockaddr *)&local, &len) == 0
-        && local.sin_family == AF_INET && local.sin_addr.s_addr == inet_addr("192.168.4.1");
+    if (getsockname(httpd_req_to_sockfd(req), (struct sockaddr *)&local, &len) != 0) return false;
+    const in_addr_t setup_ip = inet_addr("192.168.4.1");
+    if (local.ss_family == AF_INET)
+        return ((const struct sockaddr_in *)&local)->sin_addr.s_addr == setup_ip;
+#if CONFIG_LWIP_IPV6
+    /* Mit IPv6 oeffnet esp_http_server Dual-Stack-Sockets: Eine IPv4-Verbindung
+     * meldet die lokale Adresse dann als ::ffff:192.168.4.1 (AF_INET6). */
+    if (local.ss_family == AF_INET6) {
+        static const uint8_t v4_mapped_prefix[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
+        const uint8_t *addr = ((const struct sockaddr_in6 *)&local)->sin6_addr.s6_addr;
+        in_addr_t v4;
+        memcpy(&v4, addr + 12, sizeof(v4));
+        return memcmp(addr, v4_mapped_prefix, sizeof(v4_mapped_prefix)) == 0 && v4 == setup_ip;
+    }
+#endif
+    return false;
 }
 
 static bool canonical_host(httpd_req_t *req)
