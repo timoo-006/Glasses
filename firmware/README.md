@@ -54,7 +54,7 @@ implementiert. Das ist insbesondere beim mobilen Einsatz zu berücksichtigen.
 | `/` | Livebild starten/stoppen, Akku, Signalstärke und Datenrate |
 | `/status` | Messwerte und Touchpad-Zustand als JSON, ohne WLAN-Zugangsdaten |
 | `/capture` | Ein JPEG herunterladen, 1280 × 720 laut Library-Standard |
-| `:81/stream` | MJPEG-Stream für Browser oder Erkennung |
+| `:81/stream` | MJPEG-Stream für Browser oder Erkennung, Bildrate mit `?fps=1` bis `25` (Standard 15) |
 | `/speedtest` | 4 MB zum Messen des Durchsatzes |
 
 Die Kamera bleibt beim Setup aus und startet erst beim Abruf eines Bildes.
@@ -62,10 +62,14 @@ Nach 15 Sekunden ohne Bildabruf wird sie deinitialisiert und in Power-down
 versetzt. PWDN und RESET werden ausschliesslich über die Open-Drain-Funktionen
 der Library geschaltet. XCLK verwendet LEDC Timer 0/Kanal 0.
 
-Der Stream hat eine zusätzliche Pause von 50 ms pro Bild. WLAN-Stromsparen
-bleibt aktiv. Das begrenzt die Last, ersetzt aber keine Temperaturmessung am
-fertigen Aufbau. Schärfe, Ausrichtung, Bildrate und Erwärmung müssen noch an
-der Platine geprüft werden. IMU und SD-NAND sind hier noch nicht angebunden.
+Der Stream begrenzt die Last über eine Ziel-Bildrate (Standard 15 fps): Nach
+jedem Bild wird nur die Restzeit bis zum nächsten Bild gewartet. Solange die
+Kamera läuft, ist das WLAN-Stromsparen aus, weil der Modem-Sleep die
+Bestätigungen vom Laptop verzögert und so den Durchsatz bremst. Geht die Kamera
+in Power-down, ist das Stromsparen wieder an. Die Kamera nutzt drei Bildpuffer
+im PSRAM, der Stream-Socket sendet ohne Nagle-Verzögerung (`TCP_NODELAY`).
+Das ersetzt keine Temperaturmessung am fertigen Aufbau. Schärfe, Ausrichtung,
+Bildrate und Erwärmung müssen noch an der Platine geprüft werden. IMU und SD-NAND sind hier noch nicht angebunden.
 Einzelbilder werden auf dem verbundenen Gerät gespeichert.
 
 ## Touchpads für die Ampelerkennung

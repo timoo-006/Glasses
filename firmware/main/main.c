@@ -1,6 +1,7 @@
 /* IIP Brille Rev A2: board-library pins, guarded battery, temporary provisioning. */
 #include <stdatomic.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
@@ -13,6 +14,7 @@
 #include "esp_sleep.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "lwip/sockets.h"
 #include "brille_board.h"
 #include "network.h"
 #include "power_policy.h"
@@ -33,6 +35,15 @@ static SemaphoreHandle_t s_camera_mutex;
 static RTC_DATA_ATTR bool s_battery_recovery;
 
 static uint32_t millis(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
+
+/* Modem-Sleep verzoegert eingehende TCP-ACKs bis zum naechsten DTIM-Beacon und
+ * bremst so das Senden. Solange die Kamera laeuft, bleibt der Funk deshalb
+ * wach; danach wird wieder Strom gespart. */
+static void radio_power_save(bool enable)
+{
+    esp_err_t err = esp_wifi_set_ps(enable ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE);
+    if (err != ESP_OK) ESP_LOGW(TAG, "WLAN-Stromsparen nicht umgestellt: %s", esp_err_to_name(err));
+}
 
 static void sleep_now(bool low_battery)
 {
@@ -74,7 +85,8 @@ static void camera_idle_check(void)
         (uint32_t)(millis() - atomic_load(&s_last_camera_use)) >= 15000)) {
         brille_cam_deinit();
         atomic_store(&s_camera_active, false);
-        ESP_LOGI(TAG, "Kamera ohne Verbraucher: Power-down");
+        radio_power_save(true);
+        ESP_LOGI(TAG, "Kamera ohne Verbraucher: Power-down, WLAN-Stromsparen an");
     }
     xSemaphoreGive(s_camera_mutex);
 }
@@ -86,8 +98,11 @@ static camera_fb_t *camera_frame(void)
     if (!atomic_load(&s_camera_active)) {
         camera_config_t config;
         brille_cam_standard_config(&config, -1); /* tested dedicated SCCB bus */
+        /* Dritter Puffer: die Kamera fuellt weiter, waehrend ein Bild gesendet wird. */
+        config.fb_count = 3;
         if (brille_cam_init(&config) != ESP_OK) return NULL;
         atomic_store(&s_camera_active, true);
+        radio_power_save(false);
     }
     atomic_store(&s_last_camera_use, millis());
     return esp_camera_fb_get();
@@ -153,9 +168,30 @@ static esp_err_t speedtest_handler(httpd_req_t *req)
     return httpd_resp_send_chunk(req, NULL, 0);
 }
 
+#define STREAM_FPS_DEFAULT 15
+#define STREAM_FPS_MAX     25
+
+/* Ziel-Bildrate aus ?fps=N (1..STREAM_FPS_MAX), sonst STREAM_FPS_DEFAULT. */
+static int stream_fps(httpd_req_t *req)
+{
+    char query[32], value[8];
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK
+        || httpd_query_key_value(query, "fps", value, sizeof(value)) != ESP_OK)
+        return STREAM_FPS_DEFAULT;
+    char *end;
+    long fps = strtol(value, &end, 10);
+    return (*end == 0 && fps >= 1 && fps <= STREAM_FPS_MAX) ? (int)fps : STREAM_FPS_DEFAULT;
+}
+
 static esp_err_t stream_handler(httpd_req_t *req)
 {
     if (!network_connected()) return respond_unavailable(req, "Setup not complete");
+    /* Kleine Teilstuecke (Multipart-Header, Chunk-Laengen) sofort senden statt
+     * per Nagle auf das ACK des Laptops zu warten. */
+    int one = 1;
+    setsockopt(httpd_req_to_sockfd(req), IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+    const int64_t period_us = 1000000 / stream_fps(req);
+    int64_t next_frame_us = esp_timer_get_time();
     httpd_resp_set_type(req, "multipart/x-mixed-replace;boundary=frame");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     while (network_connected() && !atomic_load(&s_sleeping)) {
@@ -170,7 +206,13 @@ static esp_err_t stream_handler(httpd_req_t *req)
         esp_camera_fb_return(fb);
         xSemaphoreGive(s_camera_mutex);
         if (err != ESP_OK) return ESP_FAIL;
-        vTaskDelay(pdMS_TO_TICKS(50)); /* cap radio/camera load, allow snapshots */
+        /* Bildrate begrenzen: nur die Restzeit bis zum naechsten Bild warten.
+         * Mindestens ein Tick, damit /capture die Kamera zwischendurch bekommt. */
+        next_frame_us += period_us;
+        int64_t wait_us = next_frame_us - esp_timer_get_time();
+        if (wait_us <= 0) next_frame_us = esp_timer_get_time(); /* im Rueckstand: nicht aufholen */
+        TickType_t ticks = wait_us > 0 ? pdMS_TO_TICKS(wait_us / 1000) : 0;
+        vTaskDelay(ticks > 0 ? ticks : 1);
     }
     return ESP_FAIL;
 }
