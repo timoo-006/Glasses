@@ -117,6 +117,36 @@ button:focus-visible { outline: 4px solid var(--focus); outline-offset: -4px; }
   text-transform: inherit;
 }
 .tbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* Akkustand der Brille: kleines Batteriesymbol mit Fuellstand und Prozentzahl */
+.batt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-height: 48px;
+  border-left: var(--rule) solid var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.batt[hidden] { display: none; }
+.batt-icon {
+  position: relative;
+  width: 22px;
+  height: 11px;
+  border: 2px solid currentColor;
+  flex: none;
+}
+.batt-icon::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 2px;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+}
+.batt-fill { position: absolute; left: 1px; top: 1px; bottom: 1px; background: currentColor; }
+.batt.low { background: var(--red); color: #fff; }
 
 /* ---------- Ampel ---------- */
 

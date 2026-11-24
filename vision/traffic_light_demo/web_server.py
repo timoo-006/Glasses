@@ -28,6 +28,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
 import traffic_light_detector as demo
+from mode_controls import EspBatteryReader
 
 WEB_DIR = demo.SCRIPT_DIR / "web"
 STATIC_FILES = {
@@ -155,7 +156,7 @@ def _rounded(value: float | None, digits: int) -> float | None:
 
 
 def state_payload(engine: demo.RecognitionEngine, state: demo.EngineState,
-                  speaker: BrowserSpeaker, url: str = "") -> dict:
+                  speaker: BrowserSpeaker, url: str = "", battery: dict | None = None) -> dict:
     """Zustand fuer die Seite; enthaelt keine Bilder."""
     controls = state.controls
     text_reader = engine.text_reader
@@ -188,6 +189,7 @@ def state_payload(engine: demo.RecognitionEngine, state: demo.EngineState,
         "touch": engine.touch_reader is not None,
         "touch_connected": engine.touch_connected,
         "text": text,
+        "battery": battery,
         "url": url,
     }
 
@@ -364,6 +366,8 @@ def main() -> None:
     speaker = BrowserSpeaker()
     # Webapp und Touchpads duerfen beide umschalten; die letzte Aktion gilt.
     engine = demo.RecognitionEngine(args, speaker=speaker, touch_required=False)
+    # Akkustand der Brille; die ESP-Adresse kennt die Engine nach der Suche.
+    battery_reader = EspBatteryReader(args.stream) if args.esp is not None and args.stream else None
     hub = EngineHub(f"http://{lan_address()}:{args.web_port}")
     server = thread = None
     try:
@@ -376,7 +380,8 @@ def main() -> None:
             for cmd, value in hub.pending_commands():
                 apply_command(engine, cmd, value)
             state = engine.step()
-            hub.publish(state_payload(engine, state, speaker, hub.url), state.frame)
+            battery = battery_reader.snapshot(time.monotonic()) if battery_reader else None
+            hub.publish(state_payload(engine, state, speaker, hub.url, battery), state.frame)
             if args.window:
                 cv2.imshow(demo.WINDOW_TITLE, state.frame)
                 key = cv2.waitKey(20) & 0xFF
@@ -396,6 +401,8 @@ def main() -> None:
         if args.window:
             cv2.destroyAllWindows()
         engine.close()
+        if battery_reader is not None:
+            battery_reader.close()
         if thread is not None:
             thread.join(timeout=3)
         print("Programm beendet.")

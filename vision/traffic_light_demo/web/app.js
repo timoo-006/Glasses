@@ -45,6 +45,7 @@
   let cameraChangedAt = 0;
   let cameraAnnounced = null;
   let lastControls = null;
+  let batteryLow = null; // zuletzt gesehener Zustand "Akku schwach"
   let speechId = null;
   let stopId = null;
 
@@ -273,8 +274,20 @@
     handleText(next.text, first);
     handleControls(next, first);
     handleCamera(next, first);
+    handleBattery(next, first);
     handleAmpel(next);
     render();
+  }
+
+  // Einmal ansagen, wenn der Akku der Brille schwach wird.
+  function handleBattery(next, first) {
+    const low = Boolean(next.battery && next.battery.low);
+    if (first || batteryLow === null) {
+      batteryLow = low;
+      return;
+    }
+    if (low && !batteryLow) say("Akku der Brille schwach");
+    batteryLow = low;
   }
 
   function handleText(text, first) {
@@ -374,10 +387,29 @@
     connection.textContent = connected ? "Verbunden" : (everConnected ? "Keine Verbindung" : "Verbinde");
     connection.classList.toggle("ok", connected);
 
+    renderBattery();
     renderAmpel();
     renderText();
     renderModes();
     renderDev();
+  }
+
+  function renderBattery() {
+    const element = $("battery");
+    const battery = connected && state ? state.battery : null;
+    element.hidden = !battery;
+    if (!battery) return;
+    const percent = Math.round(battery.percent);
+    element.classList.toggle("low", Boolean(battery.low));
+    const icon = document.createElement("span");
+    icon.className = "batt-icon";
+    icon.setAttribute("aria-hidden", "true");
+    const fill = document.createElement("span");
+    fill.className = "batt-fill";
+    fill.style.width = `calc(${percent}% - 2px)`;
+    icon.append(fill);
+    element.replaceChildren(icon, document.createTextNode(`${percent} %`));
+    element.setAttribute("aria-label", `Akku der Brille ${percent} Prozent${battery.low ? ", schwach" : ""}`);
   }
 
   function renderAmpel() {
@@ -492,6 +524,9 @@
         stat("Bildalter", state.frame_age === null ? "–" : `${state.frame_age.toFixed(2)} s`),
         stat("Auswertung", state.analysis_fps === null ? "–" : `${state.analysis_fps.toFixed(1)} Bilder/s`),
         stat("Kamera", state.camera_ok ? "verbunden" : "kein aktuelles Bild"),
+        stat("Akku", state.battery
+          ? `${state.battery.percent} % (${(state.battery.mv / 1000).toFixed(2)} V)${state.battery.low ? ", schwach" : ""}`
+          : "kein Wert"),
         stat("Modus", controls ? `${controls.mode}${controls.enabled ? "" : " / Pause"}` : "warte auf Brille"),
         stat("Walk/Drive", state.modes_available ? "verfügbar" : "nur Fußgängermodell"),
         stat("Touchpads", !state.touch ? "aus" : (state.touch_connected ? "verbunden" : "kein Status")),
