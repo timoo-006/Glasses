@@ -100,6 +100,9 @@ static camera_fb_t *camera_frame(void)
         brille_cam_standard_config(&config, -1); /* tested dedicated SCCB bus */
         /* Dritter Puffer: die Kamera fuellt weiter, waehrend ein Bild gesendet wird. */
         config.fb_count = 3;
+        /* 4:3 statt 16:9: nutzt die volle Sensorhoehe. Die Kamera sitzt um 90 Grad
+         * gedreht, so wird das aufrecht gedrehte Bild etwa ein Drittel breiter. */
+        config.frame_size = FRAMESIZE_XGA; /* 1024 x 768 */
         if (brille_cam_init(&config) != ESP_OK) return NULL;
         atomic_store(&s_camera_active, true);
         radio_power_save(false);

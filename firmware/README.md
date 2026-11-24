@@ -53,7 +53,7 @@ implementiert. Das ist insbesondere beim mobilen Einsatz zu berücksichtigen.
 | --- | --- |
 | `/` | Livebild starten/stoppen, Akku, Signalstärke und Datenrate |
 | `/status` | Messwerte und Touchpad-Zustand als JSON, ohne WLAN-Zugangsdaten |
-| `/capture` | Ein JPEG herunterladen, 1280 × 720 laut Library-Standard |
+| `/capture` | Ein JPEG herunterladen, 1024 × 768 (4:3, volle Sensorhöhe) |
 | `:81/stream` | MJPEG-Stream für Browser oder Erkennung, Bildrate mit `?fps=1` bis `25` (Standard 15) |
 | `/speedtest` | 4 MB zum Messen des Durchsatzes |
 
