@@ -50,7 +50,8 @@ fi
 if [ -n "$WEBCAM" ]; then
     echo "Laptopkamera statt ESP."
 else
-    set -- --esp "$@"
+    # Rev-A2-Brille: Bild aufrecht drehen
+    set -- --esp --rotate 90 --flip-stream "$@"
 fi
 exec .venv/bin/python web_server.py \
     --model models/pedestrian_best.pt --model-mode state --state-confidence 0.60 \

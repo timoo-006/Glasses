@@ -48,7 +48,8 @@ if defined MODELLE if defined WEBCAM echo Walk/Drive-Modelle gefunden: Walk und 
 if defined MODELLE if not defined WEBCAM echo Walk/Drive-Modelle gefunden: Walk, Drive und Touchpads aktiv.
 if not defined MODELLE echo Nur Fussgaengermodell: Walk und Pause.
 if not defined MODELLE echo Fuer Drive die Walk/Drive-Modelle nach traffic_light_demo\models kopieren.
-set QUELLE=--esp
+rem Rev-A2-Brille: Bild aufrecht drehen
+set QUELLE=--esp --rotate 90 --flip-stream
 if defined WEBCAM set QUELLE=
 if defined WEBCAM echo Laptopkamera statt ESP.
 .venv\Scripts\python.exe web_server.py --model models\pedestrian_best.pt --model-mode state --state-confidence 0.60 --ocr %QUELLE% %MODELLE% %ARGS%

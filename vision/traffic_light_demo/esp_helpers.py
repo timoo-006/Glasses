@@ -32,11 +32,22 @@ def photo_url_for(stream_url: str) -> str:
     return f"{parts.scheme}://{parts.hostname}/capture"
 
 
-def correct_orientation(frame: np.ndarray, horizontal: bool, vertical: bool) -> np.ndarray:
-    """Dreht ein seitenverkehrt oder kopfueber ankommendes ESP-Bild zurueck.
+_ROTATIONS = {
+    90: cv2.ROTATE_90_CLOCKWISE,
+    180: cv2.ROTATE_180,
+    270: cv2.ROTATE_90_COUNTERCLOCKWISE,
+}
 
-    Beides zusammen entspricht einer Drehung um 180 Grad.
+
+def correct_orientation(frame: np.ndarray, horizontal: bool, vertical: bool,
+                        rotate: int = 0) -> np.ndarray:
+    """Dreht ein gedreht, seitenverkehrt oder kopfueber ankommendes ESP-Bild zurueck.
+
+    Zuerst wird um `rotate` Grad im Uhrzeigersinn gedreht, danach gespiegelt.
+    Beide Spiegelungen zusammen entsprechen einer Drehung um 180 Grad.
     """
+    if rotate:
+        frame = cv2.rotate(frame, _ROTATIONS[rotate])
     if horizontal and vertical:
         return cv2.flip(frame, -1)
     if horizontal:
@@ -49,10 +60,11 @@ def correct_orientation(frame: np.ndarray, horizontal: bool, vertical: bool) -> 
 class OrientedSource:
     """Kameraquelle, deren Bilder vor der Auswertung richtig gedreht werden."""
 
-    def __init__(self, source, horizontal: bool, vertical: bool) -> None:
+    def __init__(self, source, horizontal: bool, vertical: bool, rotate: int = 0) -> None:
         self._source = source
         self._horizontal = horizontal
         self._vertical = vertical
+        self._rotate = rotate
 
     def isOpened(self) -> bool:
         return self._source.isOpened()
@@ -63,21 +75,22 @@ class OrientedSource:
     def read(self):
         success, frame = self._source.read()
         if success and frame is not None:
-            frame = correct_orientation(frame, self._horizontal, self._vertical)
+            frame = correct_orientation(frame, self._horizontal, self._vertical, self._rotate)
         return success, frame
 
     def release(self) -> None:
         self._source.release()
 
 
-def fetch_photo(url: str, flip_horizontal: bool, flip_vertical: bool) -> np.ndarray:
+def fetch_photo(url: str, flip_horizontal: bool, flip_vertical: bool,
+                rotate: int = 0) -> np.ndarray:
     """Holt ein hochaufgeloestes Einzelfoto vom ESP (nur im Arbeitsspeicher)."""
     with urllib.request.urlopen(url, timeout=PHOTO_TIMEOUT_SECONDS) as response:
         data = response.read()
     frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
     if frame is None:
         raise RuntimeError(f"{url} lieferte kein JPEG-Bild")
-    return correct_orientation(frame, flip_horizontal, flip_vertical)
+    return correct_orientation(frame, flip_horizontal, flip_vertical, rotate)
 
 
 def find_esp(address: str | None) -> str:

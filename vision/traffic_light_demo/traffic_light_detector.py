@@ -824,6 +824,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--flip-vertical", action="store_true",
                         help="ESP-Bild senkrecht spiegeln, falls es kopfueber ankommt "
                         "(zusammen mit --flip-stream: um 180 Grad drehen)")
+    parser.add_argument("--rotate", type=int, choices=(0, 90, 180, 270), default=0,
+                        help="ESP-Bild im Uhrzeigersinn drehen (vor dem Spiegeln). "
+                        "Rev-A2-Brille: --rotate 90 --flip-stream")
     ocr = parser.add_argument_group("Texterkennung (optional, braucht requirements-ocr.txt)")
     ocr.add_argument("--ocr", action="store_true",
                      help="Texterkennung einschalten: T erkennt und liest vor, "
@@ -888,7 +891,8 @@ def create_text_reader(args: argparse.Namespace, speaker=None) -> TextReadAloud:
     if args.stream and not args.no_photo:
         photo_url = args.photo_url or photo_url_for(args.stream)
         print(f"Texterkennung nutzt hochaufgeloeste Fotos: {photo_url}")
-        photo = functools.partial(fetch_photo, photo_url, args.flip_stream, args.flip_vertical)
+        photo = functools.partial(fetch_photo, photo_url, args.flip_stream, args.flip_vertical,
+                                  args.rotate)
     if speaker is None:
         print("T: Text im Bild erkennen und vorlesen, R: wiederholen, S: Vorlesen stoppen.")
     return TextReadAloud(languages, voice=args.voice, region=detection_region,
@@ -950,7 +954,8 @@ class RecognitionEngine:
     def __init__(self, args: argparse.Namespace, speaker=None, touch_required: bool = True) -> None:
         self.args = args
         self._touch_required = touch_required
-        self._flip = (getattr(args, "flip_stream", False), getattr(args, "flip_vertical", False))
+        self._flip = (getattr(args, "flip_stream", False), getattr(args, "flip_vertical", False),
+                      getattr(args, "rotate", 0))
         if getattr(args, "esp", None) is not None and not args.stream:
             # Zuerst den ESP suchen: Fehlt er, merkt man das, ohne auf YOLO zu warten.
             try:
