@@ -188,6 +188,24 @@ static void dns_task(void *arg)
     vTaskDelete(NULL);
 }
 
+/* Setup-Passwort zum Abtippen: 10 Zeichen ohne Verwechsler (0/o, 1/l/i).
+ * 31 Zeichen hoch 10 sind etwa 49 Bit. Das Passwort gilt nur einmal und
+ * hoechstens 180 s, reicht aber auch gegen spaeteres Knacken eines
+ * mitgeschnittenen WPA2-Handshakes. */
+#define SETUP_PASSWORD_LEN 10
+static void random_readable(char *out, size_t len)
+{
+    static const char alphabet[] = "23456789abcdefghjkmnpqrstuvwxyz";
+    const uint32_t n = sizeof(alphabet) - 1;
+    const uint32_t limit = UINT32_MAX - (UINT32_MAX % n); /* ohne Modulo-Verzerrung */
+    for (size_t i = 0; i < len; i++) {
+        uint32_t r;
+        do { r = esp_random(); } while (r >= limit);
+        out[i] = alphabet[r % n];
+    }
+    out[len] = 0;
+}
+
 static void random_hex(char *out, size_t bytes)
 {
     const char hex_digits[] = "0123456789abcdef";
@@ -222,8 +240,8 @@ esp_err_t network_start(void)
     ESP_RETURN_ON_ERROR(esp_wifi_start(), TAG, "radio");
     s_wifi_started = true;
     random_hex(s_token, 16);
-    char password[25];
-    random_hex(password, 12);
+    char password[SETUP_PASSWORD_LEN + 1];
+    random_readable(password, SETUP_PASSWORD_LEN);
     ESP_RETURN_ON_ERROR(esp_wifi_stop(), TAG, "pause radio for AP configuration");
     uint8_t mac[6];
     ESP_RETURN_ON_ERROR(esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP), TAG, "MAC");
