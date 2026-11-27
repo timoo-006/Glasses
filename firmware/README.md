@@ -46,6 +46,66 @@ erneute Verbindung. Sie öffnet dabei kein weiteres Setup-WLAN.
 WLAN-Zugangsdaten bleiben nur im RAM. Nach Reset, Stromausfall oder Deep Sleep
 ist die Einrichtung erneut nötig. Eine dauerhafte Speicherung ist noch nicht
 implementiert. Das ist insbesondere beim mobilen Einsatz zu berücksichtigen.
+Ausnahme: der Neustart nach einem Update per WLAN (siehe unten).
+
+## Schlafen und Wecken
+
+- Nach **5 Minuten ohne Nutzung** (kein Kamerabild, keine Berührung) geht die
+  Brille in Deep Sleep. `/status` zeigt die Restzeit in `sleep_in_s`.
+- **IMU:** Liegt die Brille etwa 2 Minuten still, geht sie auch mit laufendem
+  Stream schlafen (abgelegt, Laptop streamt weiter). Der LSM6DSM erkennt das
+  selbst und gibt dann einen kurzen Puls auf INT1 (GPIO34, gemessen: Puls,
+  kein Pegel). Eingerichtet wird er einmal beim Start über I2C, vor der
+  Kamera; danach zählt die Firmware nur die Pulse per Interrupt. Bei
+  ausgeschalteter Kamera prüft sie zusätzlich das Ruhe-Bit im Register.
+  Nicht innerhalb 1 min nach einem Update. `/status` zeigt `imu_ready` und
+  `imu_still_events`, `/imu` (nur bei ausgeschalteter Kamera) die Register.
+- Sofort schlafen: Knopf „Brille schlafen“ in der Webapp (zweimal tippen) oder
+  `POST /sleep`. Im Deep Sleep lädt der Akku am besten.
+- **Wecken:** irgendein Touchpad berühren. Erschütterungen wecken nicht, die
+  Pads reagieren nur auf einen Finger. Ruhewert und Schwelle stehen beim
+  Einschlafen im Log.
+- Die WLAN-Daten bleiben dafür im RTC-Speicher: Nach dem Wecken verbindet sich
+  die Brille ohne Portal. Akku ab löscht sie wie bisher.
+- Sind die Touchpads nicht bereit, schläft die Brille nicht ein, sonst wäre sie
+  nur noch per Akku ab/an zu wecken.
+
+## Update per WLAN (OTA)
+
+Die Flash-Aufteilung hat zwei App-Partitionen (`partitions.csv`). Eine neue
+Firmware landet in der freien Partition, die alte bleibt als Reserve.
+
+**Einmalig:** Wer von einer Firmware ohne OTA kommt, muss einmal per USB
+flashen (`idf.py -p COM6 flash`), weil sich Partitionstabelle und Bootloader
+ändern. Vorher die lokale `sdkconfig` löschen, damit sie neu aus
+`sdkconfig.defaults` entsteht.
+
+**Passwort:** Im Ordner `firmware` die Datei `ota_password.txt` anlegen, eine
+Zeile mit 12 bis 64 Zeichen (`A-Z a-z 0-9 _ . -`). Sie steht in `.gitignore`;
+das Passwort im Team direkt weitergeben. Ohne die Datei ist OTA in der Firmware
+aus. Nach dem Anlegen oder Ändern einmal `idf.py reconfigure`.
+
+**Update:** Brille im WLAN, dann
+
+```powershell
+idf.py build
+python tools/ota_upload.py 192.168.1.146
+```
+
+Das Skript prüft zuerst das Passwort, lädt `build/smart_glasses.bin` hoch und
+wartet, bis die Brille wieder da ist. Die Firmware-Version steht in `/status`.
+
+- Nur über das Heim-WLAN, nicht im Setup-WLAN, und nicht bei schwachem Akku.
+- Während des Uploads ist die Kamera aus, ein laufender Stream bricht ab.
+- Nach einem falschen Passwort werden 5 s lang alle Versuche abgelehnt.
+- Die WLAN-Daten werden für diesen einen Neustart im RTC-Speicher gehalten
+  (nicht im Flash). Klappt die Verbindung nicht, läuft wie gewohnt das
+  Setup-Portal.
+- **Rollback:** Die neue Firmware gilt erst als gut, wenn sie sich mit dem WLAN
+  verbunden hat. Stürzt sie vorher ab oder geht in Deep Sleep, startet beim
+  nächsten Mal wieder die alte.
+- Übertragung per HTTP: Das Passwort geht im Klartext durchs WLAN. Für den
+  Prototyp im eigenen WLAN in Ordnung, nicht in offenen Netzen verwenden.
 
 ## Kamera und Webseite
 

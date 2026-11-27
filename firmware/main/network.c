@@ -2,17 +2,21 @@
 #include "portal_protocol.h"
 #include "http_helpers.h"
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
+#include "esp_attr.h"
 #include "esp_check.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_random.h"
+#include "esp_rom_crc.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "lwip/sockets.h"
@@ -32,6 +36,56 @@ extern const char setup_html_start[] asm("_binary_setup_html_start");
 extern const char setup_html_end[] asm("_binary_setup_html_end");
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
+
+/* WLAN-Daten fuer genau ein Aufwachen: nach einem Update per WLAN (esp_restart)
+ * oder aus dem Deep Sleep bis zur naechsten Beruehrung. Der RTC-Speicher
+ * uebersteht beides, aber keinen Stromausfall; in den Flash kommt nichts.
+ * Beim naechsten Start wird er gelesen und sofort geloescht.
+ * Liegt die Variable in der neuen Firmware an anderer Stelle, passt die
+ * Pruefsumme nicht und es kommt wie gewohnt das Setup-Portal. */
+#define HANDOFF_MAGIC 0x49495057u
+typedef struct {
+    uint32_t magic, size;
+    portal_credentials_t credentials;
+    uint32_t crc;
+} wifi_handoff_t;
+static RTC_NOINIT_ATTR wifi_handoff_t s_handoff;
+
+static uint32_t handoff_crc(void)
+{
+    return esp_rom_crc32_le(0, (const uint8_t *)&s_handoff, offsetof(wifi_handoff_t, crc));
+}
+
+void network_keep_for_restart(void)
+{
+    wifi_config_t config;
+    if (!network_connected() || esp_wifi_get_config(WIFI_IF_STA, &config) != ESP_OK) return;
+    memset(&s_handoff, 0, sizeof(s_handoff));
+    const size_t ssid_len = strnlen((const char *)config.sta.ssid, sizeof(config.sta.ssid));
+    const size_t password_len = strnlen((const char *)config.sta.password, sizeof(config.sta.password));
+    if (ssid_len > 0 && ssid_len < sizeof(s_handoff.credentials.ssid)
+        && password_len < sizeof(s_handoff.credentials.password)) {
+        memcpy(s_handoff.credentials.ssid, config.sta.ssid, ssid_len);
+        memcpy(s_handoff.credentials.password, config.sta.password, password_len);
+        s_handoff.magic = HANDOFF_MAGIC;
+        s_handoff.size = sizeof(s_handoff);
+        s_handoff.crc = handoff_crc();
+    }
+    secure_clear(&config, sizeof(config));
+}
+
+/* Nur nach esp_restart() oder Deep Sleep und mit gueltiger Pruefsumme. Loescht immer. */
+static bool take_handoff(portal_credentials_t *out)
+{
+    const portal_credentials_t *c = &s_handoff.credentials;
+    const esp_reset_reason_t reset = esp_reset_reason();
+    bool valid = (reset == ESP_RST_SW || reset == ESP_RST_DEEPSLEEP) && s_handoff.magic == HANDOFF_MAGIC
+        && s_handoff.size == sizeof(s_handoff) && s_handoff.crc == handoff_crc()
+        && c->ssid[0] && memchr(c->ssid, 0, sizeof(c->ssid)) && memchr(c->password, 0, sizeof(c->password));
+    if (valid) *out = *c;
+    secure_clear(&s_handoff, sizeof(s_handoff));
+    return valid;
+}
 
 bool network_setup_active(void) { return atomic_load(&s_setup); }
 bool network_connected(void)
@@ -277,6 +331,14 @@ esp_err_t network_start(void)
            config.ap.ssid, password, SETUP_SECONDS);
     secure_clear(password, sizeof(password));
     secure_clear(&config, sizeof(config));
+    /* Nach Update oder Deep Sleep: gerettete WLAN-Daten wie aus dem Portal verwenden. Das
+     * Setup-WLAN laeuft trotzdem, falls die Verbindung nicht klappt. */
+    portal_credentials_t kept;
+    if (take_handoff(&kept)) {
+        if (xQueueSend(s_credentials, &kept, 0) == pdTRUE)
+            ESP_LOGI(TAG, "WLAN-Daten vom Neustart uebernommen, verbinde ohne Portal");
+        secure_clear(&kept, sizeof(kept));
+    }
     return ESP_OK;
 }
 

@@ -3,7 +3,10 @@
 #include <stdatomic.h>
 #include "brille_board.h"
 #include "driver/touch_sens.h"
+#include "esp_check.h"
 #include "esp_log.h"
+#include "esp_sleep.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -19,9 +22,55 @@ static const int touch_pins[BRILLE_TOUCH_COUNT] = BRILLE_TOUCH_PINS;
 #define READY 4u
 #define FLAGS 7u
 #define REVISION_SHIFT 3u
+#define WAKE_IGNORE_MS 5000
 
 /* Ein gemeinsamer Snapshot fuer HTTP-Server und Touch-Task. */
 static atomic_uint s_state = ENABLED;
+static atomic_uint s_last_press_ms;
+/* Anfrage an den Touch-Task: 0 nichts, 1 Wecker einrichten, 2 fertig, 3 fehlgeschlagen. */
+enum { ARM_IDLE, ARM_REQUESTED, ARM_DONE, ARM_FAILED };
+static atomic_int s_arm = ARM_IDLE;
+
+uint32_t touch_controls_last_press_ms(void) { return atomic_load(&s_last_press_ms); }
+
+bool touch_controls_arm_wakeup(int timeout_ms)
+{
+    if (!(atomic_load(&s_state) & READY)) return false;
+    atomic_store(&s_arm, ARM_REQUESTED);
+    for (int waited = 0; waited < timeout_ms; waited += 10) {
+        int arm = atomic_load(&s_arm);
+        if (arm == ARM_DONE) return true;
+        if (arm == ARM_FAILED) break;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    atomic_store(&s_arm, ARM_IDLE);
+    return false;
+}
+
+/* Wecker fuer den Deep Sleep: Die Schwellen der Hardware muessen dafuer zum
+ * gemessenen Ruhewert passen (gleiches Kriterium wie brille_touch_update:
+ * Wert > Ruhewert x BRILLE_TOUCH_FAKTOR). Die Einstellungen gehen nur bei
+ * gestopptem Sensor, deshalb kurz anhalten und wieder starten. */
+static esp_err_t arm_wakeup(touch_sensor_handle_t sensor, touch_channel_handle_t *channels,
+                            const brille_touch_t *touch, const touch_channel_config_t *base)
+{
+    ESP_RETURN_ON_ERROR(touch_sensor_stop_continuous_scanning(sensor), "touch", "stop");
+    ESP_RETURN_ON_ERROR(touch_sensor_disable(sensor), "touch", "disable");
+    for (int i = 0; i < BRILLE_TOUCH_COUNT; ++i) {
+        if (!channels[i]) continue;
+        touch_channel_config_t config = *base;
+        uint32_t thresh = (uint32_t)(touch[i].ruhe * (BRILLE_TOUCH_FAKTOR - 1.0f));
+        config.active_thresh[0] = thresh > 100 ? thresh : 100;
+        ESP_RETURN_ON_ERROR(touch_sensor_reconfig_channel(channels[i], &config), "touch", "threshold");
+        ESP_LOGI("touch", "Wecker TP%d: Ruhewert %.0f, Schwelle +%lu", i + 1, touch[i].ruhe,
+                 (unsigned long)config.active_thresh[0]);
+    }
+    /* Alle Pads wecken; der RTC-Bereich bleibt dafuer im Deep Sleep an. */
+    touch_sleep_config_t sleep = TOUCH_SENSOR_DEFAULT_DSLP_CONFIG();
+    ESP_RETURN_ON_ERROR(touch_sensor_config_sleep_wakeup(sensor, &sleep), "touch", "sleep wakeup");
+    ESP_RETURN_ON_ERROR(touch_sensor_enable(sensor), "touch", "enable");
+    return touch_sensor_start_continuous_scanning(sensor);
+}
 
 touch_controls_state_t touch_controls_state(void)
 {
@@ -68,6 +117,11 @@ static void touch_task(void *arg)
     unsigned readings[BRILLE_TOUCH_COUNT] = {0};
     bool held[BRILLE_TOUCH_COUNT] = {0};
     bool enabled = false, scanning = false;
+    /* Der Finger, der die Brille geweckt hat, ist keine Bedienung, auch kein
+     * zweites Tippen, weil sich noch nichts tut: Nach dem Wecken per Touch
+     * zaehlen Beruehrungen der ersten Sekunden nicht. */
+    const int64_t ignore_until_us = (esp_sleep_get_wakeup_causes() & BIT(ESP_SLEEP_WAKEUP_TOUCHPAD))
+        ? WAKE_IGNORE_MS * 1000LL : 0;
     esp_err_t err = touch_sensor_new_controller(&sensor_config, &sensor);
     if (err != ESP_OK) goto fail;
     for (int i = 0; i < BRILLE_TOUCH_COUNT; ++i) {
@@ -101,10 +155,20 @@ static void touch_task(void *arg)
             if (readings[i] == 0) held[i] = false;
             else if (readings[i] == 7u && !held[i]) {
                 held[i] = true;
-                if (atomic_load(&s_state) & READY) apply_action(actions[i]);
+                const int64_t now_us = esp_timer_get_time();
+                atomic_store(&s_last_press_ms, (uint32_t)(now_us / 1000));
+                if ((atomic_load(&s_state) & READY) && now_us >= ignore_until_us) apply_action(actions[i]);
             }
         }
         if (calibrated) atomic_fetch_or(&s_state, READY);
+        if (atomic_load(&s_arm) == ARM_REQUESTED) {
+            scanning = false; /* arm_wakeup stoppt und startet selbst */
+            enabled = false;
+            err = arm_wakeup(sensor, channels, touch, &channel_config);
+            atomic_store(&s_arm, err == ESP_OK ? ARM_DONE : ARM_FAILED);
+            if (err != ESP_OK) goto fail;
+            enabled = scanning = true;
+        }
         vTaskDelay(pdMS_TO_TICKS(30));
     }
 
