@@ -5,8 +5,9 @@ from http.client import HTTPException
 import json
 import threading
 import time
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 @dataclass(frozen=True)
@@ -37,12 +38,63 @@ def controls_from_status(payload):
     return ModeControls(mode, enabled, revision)
 
 
-def touch_status_url(stream_url):
+def esp_url(stream_url, path):
+    """Adresse auf Port 80 der Brille aus der Streamadresse (Port 81)."""
     stream = urlsplit(stream_url)
     if stream.scheme != "http" or not stream.hostname:
         raise ValueError("Touchpads erwarten die HTTP-Streamadresse der Rev-A2-Firmware.")
     host = f"[{stream.hostname}]" if ":" in stream.hostname else stream.hostname
-    return f"http://{host}/status"
+    return f"http://{host}{path}"
+
+
+def touch_status_url(stream_url):
+    return esp_url(stream_url, "/status")
+
+
+class EspSleepRequest:
+    """Schickt die Brille auf Wunsch der Webapp in den Deep Sleep (POST /sleep).
+
+    Laeuft im Hintergrund, damit die Erkennung nicht wartet. Die Rueckmeldung
+    bleibt eine Minute sichtbar.
+    """
+
+    SHOW_SECONDS = 60.0
+
+    def __init__(self, stream_url, opener=urlopen):
+        self._url = esp_url(stream_url, "/sleep")
+        self._open = opener
+        self._lock = threading.Lock()
+        self._busy = False
+        self._message = ("", float("-inf"))
+
+    def request(self):
+        with self._lock:
+            if self._busy:
+                return False
+            self._busy = True
+            self._message = ("Brille wird schlafen gelegt …", time.monotonic())
+        threading.Thread(target=self._send, daemon=True, name="esp-sleep").start()
+        return True
+
+    def _send(self):
+        try:
+            with self._open(Request(self._url, data=b"", method="POST"), timeout=3.0) as response:
+                response.read(256)
+            message = "Brille schläft. Wecken: Touchpad berühren."
+        except HTTPError as error:
+            reason = error.read(256).decode("utf-8", "replace").strip()
+            message = f"Brille schläft nicht: {reason or error.code}"
+        except (OSError, HTTPException):
+            message = "Brille nicht erreicht."
+        with self._lock:
+            self._busy = False
+            self._message = (message, time.monotonic())
+
+    def status(self, now):
+        with self._lock:
+            text, since = self._message
+            busy = self._busy
+        return text if busy or now - since <= self.SHOW_SECONDS else ""
 
 
 def battery_from_status(payload):

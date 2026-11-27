@@ -20,6 +20,7 @@
   const GREEN_TONE_MS = 1500;
   const STALE_MS = 3000;
   const RESTART_SPEECH_MS = 120;
+  const SLEEP_CONFIRM_MS = 4000;
 
   let devView = location.pathname.startsWith("/entwickler");
   let socket = null;
@@ -48,6 +49,8 @@
   let batteryLow = null; // zuletzt gesehener Zustand "Akku schwach"
   let speechId = null;
   let stopId = null;
+  let sleepConfirmUntil = 0; // erster Tipp auf "Brille schlafen" bis zu diesem Zeitpunkt
+  let sleepStatus = null; // zuletzt gesehene Rueckmeldung zum Schlafen
 
   // ---------- Sprache und Ton ----------
 
@@ -275,8 +278,16 @@
     handleControls(next, first);
     handleCamera(next, first);
     handleBattery(next, first);
+    handleSleep(next, first);
     handleAmpel(next);
     render();
+  }
+
+  // Rueckmeldung der Brille zum Schlafen einmal ansagen.
+  function handleSleep(next, first) {
+    const status = next.sleep ? next.sleep.status : "";
+    if (!first && sleepStatus !== null && status && status !== sleepStatus) say(status);
+    sleepStatus = status;
   }
 
   // Einmal ansagen, wenn der Akku der Brille schwach wird.
@@ -391,6 +402,7 @@
     renderAmpel();
     renderText();
     renderModes();
+    renderSleep();
     renderDev();
   }
 
@@ -496,6 +508,16 @@
     $("mode-hint").hidden = !connected || !state || modes;
   }
 
+  function renderSleep() {
+    const sleep = connected && state ? state.sleep : null;
+    $("sleep-row").hidden = !sleep;
+    const confirming = Date.now() < sleepConfirmUntil;
+    $("sleep").textContent = confirming ? "Nochmal tippen: schlafen" : "Brille schlafen";
+    const status = sleep ? sleep.status : "";
+    $("sleep-status").hidden = !status;
+    $("sleep-status").textContent = status;
+  }
+
   function stat(name, value) {
     const dt = document.createElement("dt");
     dt.textContent = name;
@@ -583,6 +605,20 @@
   onTap("pause", () => {
     const controls = state && state.controls;
     if (controls) send("pause", controls.enabled);
+  });
+
+  // Zwei Tipps, damit die Brille nicht aus Versehen unterwegs einschlaeft.
+  onTap("sleep", () => {
+    if (!connected) return say("Keine Verbindung zum Laptop");
+    if (Date.now() < sleepConfirmUntil) {
+      sleepConfirmUntil = 0;
+      send("glasses_sleep");
+    } else {
+      sleepConfirmUntil = Date.now() + SLEEP_CONFIRM_MS;
+      say("Nochmal tippen, um die Brille schlafen zu legen");
+      setTimeout(render, SLEEP_CONFIRM_MS + 50);
+    }
+    render();
   });
 
   // Hauptansicht startet mit dem Start-Knopf (Ton an), Entwickleransicht ohne Ton.

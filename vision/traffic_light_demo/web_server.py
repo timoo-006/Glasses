@@ -28,7 +28,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
 import traffic_light_detector as demo
-from mode_controls import EspBatteryReader
+from mode_controls import EspBatteryReader, EspSleepRequest
 
 WEB_DIR = demo.SCRIPT_DIR / "web"
 STATIC_FILES = {
@@ -117,7 +117,7 @@ class EngineHub:
         if not isinstance(message, dict):
             return False
         cmd, value = message.get("cmd"), message.get("value")
-        if cmd in ("text_read", "text_repeat", "text_stop"):
+        if cmd in ("text_read", "text_repeat", "text_stop", "glasses_sleep"):
             value = None
         elif cmd == "mode":
             if value not in ("walk", "drive"):
@@ -138,8 +138,12 @@ class EngineHub:
                 return
 
 
-def apply_command(engine: demo.RecognitionEngine, cmd: str, value: object) -> None:
-    if cmd == "text_read":
+def apply_command(engine: demo.RecognitionEngine, cmd: str, value: object,
+                  sleeper: EspSleepRequest | None = None) -> None:
+    if cmd == "glasses_sleep":
+        if sleeper is not None:
+            sleeper.request()
+    elif cmd == "text_read":
         engine.request_text()
     elif cmd == "text_repeat":
         engine.repeat_text()
@@ -156,7 +160,8 @@ def _rounded(value: float | None, digits: int) -> float | None:
 
 
 def state_payload(engine: demo.RecognitionEngine, state: demo.EngineState,
-                  speaker: BrowserSpeaker, url: str = "", battery: dict | None = None) -> dict:
+                  speaker: BrowserSpeaker, url: str = "", battery: dict | None = None,
+                  sleep: dict | None = None) -> dict:
     """Zustand fuer die Seite; enthaelt keine Bilder."""
     controls = state.controls
     text_reader = engine.text_reader
@@ -190,6 +195,8 @@ def state_payload(engine: demo.RecognitionEngine, state: demo.EngineState,
         "touch_connected": engine.touch_connected,
         "text": text,
         "battery": battery,
+        # Schlaf-Knopf nur mit Brille (ESP-Modus): {"status": Rueckmeldung oder ""}
+        "sleep": sleep,
         "url": url,
     }
 
@@ -370,6 +377,7 @@ def main() -> None:
     engine.show_overlay_text = False
     # Akkustand der Brille; die ESP-Adresse kennt die Engine nach der Suche.
     battery_reader = EspBatteryReader(args.stream) if args.esp is not None and args.stream else None
+    sleeper = EspSleepRequest(args.stream) if battery_reader is not None else None
     hub = EngineHub(f"http://{lan_address()}:{args.web_port}")
     server = thread = None
     try:
@@ -380,10 +388,12 @@ def main() -> None:
             cv2.namedWindow(demo.WINDOW_TITLE, cv2.WINDOW_NORMAL)
         while True:
             for cmd, value in hub.pending_commands():
-                apply_command(engine, cmd, value)
+                apply_command(engine, cmd, value, sleeper)
             state = engine.step()
-            battery = battery_reader.snapshot(time.monotonic()) if battery_reader else None
-            hub.publish(state_payload(engine, state, speaker, hub.url, battery), state.frame)
+            now = time.monotonic()
+            battery = battery_reader.snapshot(now) if battery_reader else None
+            sleep = {"status": sleeper.status(now)} if sleeper else None
+            hub.publish(state_payload(engine, state, speaker, hub.url, battery, sleep), state.frame)
             if args.window:
                 cv2.imshow(demo.WINDOW_TITLE, state.frame)
                 key = cv2.waitKey(20) & 0xFF

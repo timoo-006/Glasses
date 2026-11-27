@@ -2,12 +2,14 @@
 
 Laeuft ohne Kamera, Modelle oder Browser.
 """
+import io
 from pathlib import Path
 import sys
 import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
 import cv2
 import numpy as np
@@ -16,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "traffic_light_demo
 import traffic_light_detector as demo
 import web_server
 from live_capture import Frame, Prediction
-from mode_controls import ModeControls
+from mode_controls import EspSleepRequest, ModeControls
 
 
 class MergeTouchControlsTests(unittest.TestCase):
@@ -140,6 +142,41 @@ class BrowserSpeakerTests(unittest.TestCase):
         self.assertFalse(speaker.is_speaking())
 
 
+class EspSleepRequestTests(unittest.TestCase):
+    def run_request(self, opener):
+        sleeper = EspSleepRequest("http://192.0.2.7:81/stream", opener=opener)
+        self.assertTrue(sleeper.request())
+        for _ in range(100):
+            if not sleeper._busy:
+                break
+            time.sleep(0.01)
+        return sleeper
+
+    def test_posts_to_port_80_and_reports_success(self):
+        seen = []
+
+        def opener(request, timeout):
+            seen.append((request.full_url, request.get_method(), timeout))
+            response = Mock()
+            response.__enter__ = Mock(return_value=response)
+            response.__exit__ = Mock(return_value=False)
+            response.read.return_value = b"ok"
+            return response
+
+        sleeper = self.run_request(opener)
+        self.assertEqual(seen, [("http://192.0.2.7/sleep", "POST", 3.0)])
+        self.assertIn("schläft", sleeper.status(time.monotonic()))
+        self.assertEqual(sleeper.status(time.monotonic() + 61), "")
+
+    def test_reports_refusal_and_unreachable_glasses(self):
+        refusal = HTTPError("http://192.0.2.7/sleep", 503, "x", {},
+                            io.BytesIO("Touchpads nicht bereit".encode()))
+        sleeper = self.run_request(Mock(side_effect=refusal))
+        self.assertEqual(sleeper.status(time.monotonic()), "Brille schläft nicht: Touchpads nicht bereit")
+        sleeper = self.run_request(Mock(side_effect=OSError("timeout")))
+        self.assertEqual(sleeper.status(time.monotonic()), "Brille nicht erreicht.")
+
+
 class HubTests(unittest.TestCase):
     def test_only_known_commands_are_queued(self):
         hub = web_server.EngineHub()
@@ -151,6 +188,17 @@ class HubTests(unittest.TestCase):
         self.assertEqual(list(hub.pending_commands()),
                          [("text_read", None), ("mode", "drive"), ("pause", True)])
         self.assertEqual(list(hub.pending_commands()), [])
+
+    def test_glasses_sleep_goes_to_the_sleeper_only(self):
+        hub = web_server.EngineHub()
+        self.assertTrue(hub.command({"cmd": "glasses_sleep", "value": "egal"}))
+        self.assertEqual(list(hub.pending_commands()), [("glasses_sleep", None)])
+        engine, sleeper = Mock(), Mock()
+        web_server.apply_command(engine, "glasses_sleep", None, sleeper)
+        sleeper.request.assert_called_once_with()
+        self.assertEqual(engine.method_calls, [])
+        web_server.apply_command(engine, "glasses_sleep", None)  # ohne Brille: nichts tun
+        self.assertEqual(engine.method_calls, [])
 
     def test_commands_reach_the_engine(self):
         engine = Mock()
