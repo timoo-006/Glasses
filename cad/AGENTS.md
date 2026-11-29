@@ -14,7 +14,7 @@ Dafür ist keine Rückfrage nötig.
 3. `tools/export_parts.py` in Fusion ausführen, entweder über *Scripts and
    Add-Ins* oder über den Fusion-MCP (Aufruf `script`, den Dateiinhalt
    einfügen). Das Skript schreibt:
-   - `print/Glasses_<Teil>.stl` für alle 8 Druckteile, binär, hohe Auflösung,
+   - `print/Glasses_<Teil>.stl` für alle 9 Druckteile, binär, hohe Auflösung,
      in mm,
    - `lenses/Plexi_Lens_L.stl` und `lenses/Plexi_Lens_R.stl`,
    - `Glasses.f3d`.
@@ -42,6 +42,15 @@ Kommt ein neues Druckteil dazu, muss sein Körpername in `PRINT_PARTS` in
   `Width170_Move_Left/Right`.
 - Nach einer Neuberechnung heißt der Körper `Camera_Cover` manchmal
   `CC_Side`. `export_parts.py` benennt ihn vor dem Export zurück.
+- `Temple_L_Tail` entsteht im Base Feature `Temple_L_Tail_Tools` als feste
+  Kopie aus dem linken Bügel: Platte ab y = 150,4 mm, Zapfen ab y = 147,9 mm,
+  Schienen bei y = 148,4–149,2 mm. Der Bügel endet bei y = 150,3 mm und hat die
+  Nuten bei y = 148,3–149,3 mm. Ändert sich der linke Bügel weiter vorne in
+  der Timeline, müssen dieses Base Feature und der Schnitt
+  `Temple_L_Tail_Split` neu erzeugt werden.
+- Schnittkörper nie genau auf einer Außenfläche beginnen lassen, sonst bleibt
+  eine Haut ohne Dicke stehen. Den Schnitt immer etwas über die Fläche
+  hinausführen.
 - Die Körper `Hinge_*` sind nur Referenzen für die Metallscharniere und werden
   nicht gedruckt.
 

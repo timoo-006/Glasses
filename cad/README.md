@@ -22,15 +22,32 @@ Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 | `Glasses_Frame_Back.stl` | hintere Rahmenhälfte, mit Löchern für die Stifte |
 | `Glasses_Frame_Ext_R.stl` | Scharnierblock rechts, wird an den Rahmen geklebt |
 | `Glasses_Temple_L.stl` | linker Bügel mit Kamerahalter und Platinentasche |
+| `Glasses_Temple_L_Tail.stl` | Endkappe des linken Bügels, seitlich auf Schienen eingeschoben |
 | `Glasses_Temple_R.stl` | rechter Bügel mit Akkutasche |
 | `Glasses_PCB_Cover.stl` | Deckel der Platinentasche |
 | `Glasses_Battery_Cover.stl` | Deckel der Akkutasche |
 | `Glasses_Camera_Cover.stl` | Außenwand und Rückwand des Kamerahalters |
 | `Glasses_Lens_Template_A4.pdf` | Schablone für zwei Linsen aus 1 mm Plexiglas |
 
-Die Deckel halten mit Stiften (Ø 1,2 mm) in Säulen an den Ecken der Taschen.
+Die Deckel halten mit Stiften (Ø 1,2 mm) in runden Säulen (Ø 3 mm) an den Ecken der Taschen.
 Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Ein Kabelkanal
 führt vom Rahmen innen in beide Bügel.
+
+Die hintere Abschlusswand des linken Bügels ist ein eigenes Teil
+(`Temple_L_Tail`). Die Platinentasche bleibt ganz im Bügel und ist hinten
+offen, damit die Platine von hinten eingeschoben werden kann. Die Endkappe hat
+einen Zapfen, der 2,6 mm in die Tasche reicht. Zwei Schienen oben und unten an
+diesem Zapfen werden von der Außenseite in Nuten in Decke und Boden der Tasche
+geschoben (0,1 mm Spiel). Danach den Platinendeckel aufsetzen: Er sperrt die
+Kappe gegen Herausrutschen, seine hinteren Stifte sitzen in Löchern im Zapfen.
+Die Tasche ist innen 147,4 mm lang.
+
+Für den Tag-Connect TC2030 am Platinenende hat der Platinendeckel eine
+Öffnung (8,2 × 4,8 mm) für die Spitze des Steckers (7,24 × 3,81 mm). Die drei
+Führungsstifte ragen 3,175 mm über die Platinenoberseite hinaus, also durch
+die Platine hindurch. Darum hat die Innenwand des Bügels drei Löcher
+(Ø 1,4 mm). Die Lage gilt für eine Platine, die mit der Bestückungsseite zum
+Deckel zeigt, hinten an der Endkappe anliegt und in der Höhe mittig sitzt.
 
 Die Schablone mit 100 % („Tatsächliche Größe") drucken und den 100-mm-Balken
 nachmessen.

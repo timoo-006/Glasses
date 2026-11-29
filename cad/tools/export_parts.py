@@ -20,7 +20,7 @@ REPO_CAD_FALLBACK = '/Users/timooswald/Documents/HS26/IIP/Repo/cad'
 
 PRINT_PARTS = [
     'Frame_Front', 'Frame_Back', 'Frame_Ext_R',
-    'Temple_L', 'Temple_R',
+    'Temple_L', 'Temple_L_Tail', 'Temple_R',
     'PCB_Cover', 'Battery_Cover', 'Camera_Cover',
 ]
 LENSES = ['Plexi_Lens_L', 'Plexi_Lens_R']
