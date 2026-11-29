@@ -20,6 +20,10 @@ compile_commands.json
 
 # Models, datasets, training output and local captures
 *.pt
+!/vision/traffic_light_demo/models/pedestrian_best.pt
+!/vision/traffic_light_demo/models/vehicle_atlas_v1_best.pt
+!/vision/traffic_light_demo/models/art_pruefer_v1_best.pt
+!/vision/traffic_light_demo/models/art_pruefer_v2_best.pt
 *.pth
 *.onnx
 *.tflite

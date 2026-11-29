@@ -13,3 +13,6 @@ bool network_request_from_setup(httpd_req_t *req);
 int network_setup_seconds(void);
 esp_err_t network_setup_page(httpd_req_t *req);
 void network_shutdown(void);
+/* Vor esp_restart() oder Deep Sleep: WLAN-Daten im RTC-Speicher fuer genau ein
+ * Aufwachen merken (nicht im Flash, Stromausfall loescht sie). */
+void network_keep_for_restart(void);

@@ -12,7 +12,13 @@ CONFIG_SPIRAM_MODE_QUAD=y
 # CONFIG_SPIRAM_MODE_OCT is not set
 CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
-CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# Zwei App-Partitionen fuer Updates per WLAN (partitions.csv).
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# Neue Firmware gilt erst als gut, wenn sie sich selbst bestaetigt hat.
+# Startet sie nicht sauber, nimmt der Bootloader beim naechsten Start die alte.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 
 # Log (idf.py monitor) läuft über den eingebauten USB-Serial/JTAG-Port
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

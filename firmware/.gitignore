@@ -9,6 +9,9 @@ managed_components/
 sdkconfig
 sdkconfig.old
 
+# Passwort fuer Updates per WLAN, jeder legt es lokal an
+ota_password.txt
+
 # Lokale Backups (Flash-Abbilder, alter Stand vom Code)
 backup/
 

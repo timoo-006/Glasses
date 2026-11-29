@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eceae3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+  <title>Ampel &amp; Text</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="start" class="start" hidden>
+    <button id="start-button" class="start-button" type="button">
+      <span class="start-head label">
+        <span>Ampel &amp; Text</span>
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      </span>
+      <span class="start-main">
+        <span class="start-word">Start</span>
+        <span class="start-note">Tippen schaltet die Ansagen auf diesem Gerät ein.</span>
+      </span>
+    </button>
+  </div>
+
+  <header class="topbar label">
+    <span id="connection" class="conn">Verbinde</span>
+    <span id="battery" class="batt" role="status" aria-live="polite" hidden></span>
+    <button id="sound" class="tbtn" type="button" aria-pressed="false">Ton aus</button>
+    <button id="view" class="tbtn" type="button">Entwickler</button>
+  </header>
+
+  <main class="layout">
+    <section class="panel-user" aria-label="Bedienung">
+      <div id="ampel" class="signal is-offline" role="img" aria-label="Ampel: Verbinde">
+        <div class="signal-head label" aria-hidden="true">
+          <span>Ampel</span>
+          <span id="signal-mode">–</span>
+        </div>
+        <div class="signal-body" aria-hidden="true">
+          <svg id="pict" class="pict" viewBox="0 0 64 100" data-pict="none">
+            <g class="p-stand" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="32" cy="12" r="9" fill="currentColor" stroke="none"/>
+              <path d="M32 29 V57" stroke-width="15"/>
+              <path d="M23 31 L20 56 M41 31 L44 56" stroke-width="7"/>
+              <path d="M28 60 V94 M36 60 V94" stroke-width="8"/>
+            </g>
+            <g class="p-walk" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="38" cy="11" r="9" fill="currentColor" stroke="none"/>
+              <path d="M35 28 L30 56" stroke-width="12"/>
+              <path d="M34 32 L45 43 L52 50 M33 32 L23 42 L17 54" stroke-width="6.5"/>
+              <path d="M30 58 L42 74 L46 94 M30 58 L22 76 L11 90" stroke-width="8"/>
+            </g>
+            <g class="p-lamp"><circle cx="32" cy="50" r="27" fill="currentColor"/></g>
+            <g class="p-pause" fill="currentColor">
+              <rect x="16" y="28" width="12" height="44"/>
+              <rect x="36" y="28" width="12" height="44"/>
+            </g>
+            <g class="p-none">
+              <circle cx="32" cy="50" r="25" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="7 7"/>
+            </g>
+          </svg>
+          <span id="ampel-word" class="signal-word">…</span>
+        </div>
+        <div class="signal-foot" aria-hidden="true">
+          <span id="ampel-detail"></span>
+        </div>
+        <span class="meter" aria-hidden="true"><span id="meter-fill"></span></span>
+      </div>
+
+      <button id="read" class="read" type="button">
+        <span id="read-label">Text lesen</span>
+        <span class="read-arrow" aria-hidden="true">→</span>
+        <span class="busy-bar" aria-hidden="true"></span>
+      </button>
+      <div class="pair">
+        <button id="repeat" type="button">Wiederholen</button>
+        <button id="stop" type="button">Stopp</button>
+      </div>
+
+      <figure class="found">
+        <figcaption class="label">Erkannter Text</figcaption>
+        <blockquote id="text" class="found-text empty">Noch nichts gelesen.</blockquote>
+      </figure>
+
+      <div class="modes" role="group" aria-label="Modus">
+        <button id="walk" type="button" aria-pressed="true">Walk</button>
+        <button id="drive" type="button" aria-pressed="false">Drive</button>
+        <button id="pause" type="button" aria-pressed="false">Pause</button>
+      </div>
+      <p id="mode-hint" class="note" hidden>
+        Drive braucht das Fahrzeugmodell und den Ampelart-Prüfer im Ordner models.
+      </p>
+      <div id="sleep-row" class="pair" hidden>
+        <button id="sleep" type="button">Brille schlafen</button>
+      </div>
+      <p id="sleep-status" class="note" role="status" aria-live="polite" hidden></p>
+      <p id="lock-hint" class="note" hidden>
+        Automatische Bildschirmsperre am Handy ausschalten, sonst pausiert der
+        Browser die Ansagen.
+      </p>
+    </section>
+
+    <section id="dev" class="panel-dev" aria-label="Entwickleransicht" hidden>
+      <div class="dev-head label">
+        <span>Livebild</span>
+        <span id="dev-fps"></span>
+      </div>
+      <img id="video" class="video" alt="Livebild mit Erkennungsrahmen">
+      <dl id="stats" class="stats"></dl>
+      <div class="connect">
+        <img src="/qr.svg" alt="QR-Code mit der Adresse für das Handy" width="132" height="132">
+        <div>
+          <span class="label">Handy verbinden</span>
+          <p id="url" class="url"></p>
+          <p class="connect-note">Im selben WLAN bzw. Hotspot öffnen.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

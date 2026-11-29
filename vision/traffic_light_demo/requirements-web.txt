@@ -1,0 +1,7 @@
+# Zusaetzliche Pakete fuer die Webapp (web_server.py).
+# Installieren mit setup.sh / setup.bat oder von Hand:
+#   pip install -r requirements-web.txt
+fastapi==0.164.0
+segno==1.6.6
+uvicorn==0.54.0
+websockets==17.4

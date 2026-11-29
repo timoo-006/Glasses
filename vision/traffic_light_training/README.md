@@ -1,100 +1,134 @@
-# Ampelerkennung auf dem Heim-PC trainieren
+# Training der Ampelerkennung
 
-Dieses Verzeichnis ist fuer das Training auf dem PC mit der RTX 2070 Super
-vorbereitet. Es wird absichtlich **keine** virtuelle Umgebung mitkopiert: Eine
-auf dem Laptop eingerichtete PyTorch-Version kann CPU-only oder inkompatibel mit
-dem NVIDIA-Treiber des Heim-PCs sein.
+Die Skripte bereiten zwei Datensätze für YOLO vor. Ziel ist, Position und
+Signalzustand direkt mit dem Modell zu erkennen. Die bisherige Demo verwendet
+standardmässig noch COCO-YOLO und HSV-Farbfilter.
 
-Das erste Modell lernt vier Klassen direkt als Objektdetektor:
+| Datensatz | Klassen | Verwendung |
+| --- | --- | --- |
+| Bosch Small Traffic Lights | `red`, `yellow`, `green`, `off` | Fahrzeugampeln |
+| Ampel-Pilot | `pedestrian_red`, `pedestrian_green` | Fussgängerampeln |
 
-- `red`
-- `yellow`
-- `green`
-- `off`
+Die Klassen werden nicht automatisch zusammengelegt. Eigene Aufnahmen sind
+für die spätere Anpassung an Kamera, Perspektive und Lichtverhältnisse nötig.
+Am 17.11.2026 wurde ein erstes Fussgängermodell mit 60 Epochen, Bildgrösse
+960 und Batch 16 auf einer RTX 2070 Super trainiert. Im mitgelieferten
+Vergleich auf 531 Testbildern mit auswertbarem Ampelzustand im Suchbereich
+stieg die richtige Zustandsausgabe von 121/531 (22,8 %) mit COCO/HSV auf
+508/531 (95,7 %) mit dem neuen Modell bei Konfidenz 0,60 und Bildgrösse 640.
+Dieser Vergleich erfolgte ohne zeitliche Bestätigung. Er belegt noch keine
+Zuverlässigkeit mit der Brillenkamera. Nur wenige echte Negativbilder und
+mögliche Ähnlichkeiten zwischen Szenen begrenzen die Aussagekraft.
 
-Damit ersetzt es spaeter die Kombination aus allgemeiner YOLO-Ampelerkennung
-und Farbfilter. Der Bosch-Datensatz enthaelt vor allem Fahrzeugampeln. Schweizer
-Fussgaengerampeln nehmen wir danach mit eigenen oder passend lizenzierten
-Bildern als zweite Trainingsstufe hinzu.
+## Umgebung
 
-## 1. Projekt kopieren
+Python 3.11 und für das GPU-Training eine CUDA-fähige PyTorch-Installation.
+Die bisherigen Startwerte sind für eine RTX 2070 Super mit 8 GB VRAM vorgesehen.
+Installation von PyTorch nach der [offiziellen Anleitung](https://pytorch.org/get-started/locally/).
 
-Klone das Team-Repository auf den Heim-PC. Setze `$Projekt` unten auf dessen
-Unterordner `vision`, zum Beispiel `C:\Glasses\vision`.
-Stelle ausserdem `traffic_light_demo/models/yolo26n.pt` bereit, wie in der
-README im Repository-Stamm beschrieben. Die Gewichte sind nicht in Git enthalten.
-
-## 2. Frische Python-Umgebung erstellen
-
-Diese Befehle funktionieren unabhaengig vom aktuellen PowerShell-Ordner. Passe
-nur `$Projekt` an den Ordner `vision` an:
-
-```powershell
-$Projekt = "C:\Glasses\vision"
-py -3.11 -m venv "$Projekt\traffic_light_training\.venv"
-& "$Projekt\traffic_light_training\.venv\Scripts\python.exe" -m pip install --upgrade pip
-& "$Projekt\traffic_light_training\.venv\Scripts\python.exe" -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-& "$Projekt\traffic_light_training\.venv\Scripts\python.exe" -m pip install -r "$Projekt\traffic_light_training\requirements-training.txt"
-```
-
-Die CUDA-11.8-Variante ist eine konservative Wahl fuer die RTX 2070 Super. Falls
-sie mit dem installierten NVIDIA-Treiber nicht funktioniert, waehle im
-[offiziellen PyTorch-Installationsassistenten](https://pytorch.org/get-started/locally/)
-`Windows`, `Pip`, `Python` und eine dort angebotene CUDA-Version. Fuehre den
-angezeigten Befehl mit der Python-Datei aus unserer `.venv` aus.
-
-GPU pruefen:
+Aus diesem Ordner:
 
 ```powershell
-& "$Projekt\traffic_light_training\.venv\Scripts\python.exe" "$Projekt\traffic_light_training\check_gpu.py"
+py -3.11 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r requirements-training.txt
+& .\.venv\Scripts\python.exe check_gpu.py
 ```
 
-Erwartet werden `NVIDIA GeForce RTX 2070 SUPER`, etwa 8 GB VRAM und die Meldung
-`GPU-Test erfolgreich`.
+Vor dem Training muss `check_gpu.py` eine nutzbare CUDA-GPU melden.
+`train.py` erwartet das Ausgangsmodell unter
+`../traffic_light_demo/models/yolo26n.pt`; alternativ `--model` angeben.
+Einrichtung des Modells: [vision/README.md](../README.md).
 
-## 3. Grunddatensatz laden und konvertieren
-
-Das Skript laedt den kleinen zusaetzlichen Teil des Bosch Small Traffic Lights
-Dataset (Download ca. 277 MB). Seine Lizenz erlaubt den nichtkommerziellen
-Forschungs-/Uni-Einsatz; beachte die mit dem Datensatz verlinkten Bedingungen.
+## Bosch
 
 ```powershell
-& "$Projekt\traffic_light_training\download_bosch.ps1"
-& "$Projekt\traffic_light_training\.venv\Scripts\python.exe" "$Projekt\traffic_light_training\prepare_bosch.py"
+.\download_bosch.ps1
+& .\.venv\Scripts\python.exe prepare_bosch.py
+& .\.venv\Scripts\python.exe train.py --dataset bosch
 ```
 
-Beim Konvertieren bleiben Bilder ohne Ampel bewusst erhalten. Sie sind wichtige
-Negativbeispiele, damit das Modell nicht ueberall eine Ampel erfindet. Die
-Aufteilung geschieht nach Aufnahmesequenz, soweit das der Datensatz zulaesst;
-dadurch landen fast identische Nachbarbilder nicht einfach in Training und
-Validierung zugleich.
+Verwendet wird der zusätzliche Datensatzteil mit rund 277 MB Download.
+Die Umwandlung erhält Bilder ohne Ampeln als Negativbeispiele und trennt
+Trainings- und Validierungsdaten nach den verfügbaren Sequenzangaben.
+Die Forschungs-/Nutzungsbedingungen des Datensatzes sind zu beachten.
 
-## 4. Grundtraining starten
+## Ampel-Pilot
+
+Quelle: [Ampel-Pilot-Dataset](https://github.com/patVlnta/Ampel-Pilot-Dataset).
+Die SQL-Beschriftungen enthalten 3'696 Bilder und 4'311 Markierungen. Der
+Parser liest sie ohne Datenbankinstallation und führt kein SQL aus.
+
+**Downloadproblem:** Bei der Prüfung am 06.11.2026 lieferten die vier
+offiziellen Bildarchive HTTP 404. Das Training benötigt eine erreichbare
+Quelle oder bereits vorhandene vollständige Bildarchive. Für den abgeschlossenen
+Lauf wurden laut Trainingsbericht archivierte Kopien über die Wayback Machine
+verwendet. Der Originaldownload wird dadurch nicht wieder funktionsfähig.
 
 ```powershell
-& "$Projekt\traffic_light_training\.venv\Scripts\python.exe" "$Projekt\traffic_light_training\train.py"
+& .\.venv\Scripts\python.exe download_ampel_pilot.py
+& .\.venv\Scripts\python.exe download_ampel_pilot.py --check
+# Erst bei erreichbaren Archivlinks, ca. 3.7 GB:
+& .\.venv\Scripts\python.exe download_ampel_pilot.py --images
 ```
 
-Die konservativen Startwerte fuer 8 GB VRAM sind 960 Pixel, Batchgroesse 4 und
-40 Epochen. Bei einem CUDA-Speicherfehler verwende `--batch 2`. Wenn viel VRAM
-frei bleibt, kann spaeter `--batch 6` oder `--batch 8` getestet werden:
+Es handelt sich um ein mehrteiliges ZIP (`.zip`, `.z01`, `.z02`, `.z03`). Alle
+Teile zusammen mit 7-Zip nach `downloads/ampel_pilot/images` entpacken.
+Vorhandene Bilder können über `--images-root` angegeben werden.
 
 ```powershell
-& "$Projekt\traffic_light_training\.venv\Scripts\python.exe" "$Projekt\traffic_light_training\train.py" --batch 2
+& .\.venv\Scripts\python.exe prepare_ampel_pilot.py
+& .\.venv\Scripts\python.exe train.py --dataset ampel-pilot --epochs 1 --imgsz 640 --batch 2 --workers 0 --name pedestrian_smoke
+& .\.venv\Scripts\python.exe train.py --dataset ampel-pilot --name pedestrian_v1
 ```
 
-Das beste Gewicht liegt danach normalerweise hier:
+Vor dem Training die Kontrollbilder unter `datasets/ampel_pilot_yolo/previews`
+ansehen. Die hier enthaltene Konvertierung wurde mit künstlichen Bildern getestet.
+Fehlende Originalbilder, abweichende Bildgrössen und EXIF-Drehungen führen
+zum Abbruch, damit kein unbemerkt unvollständiger Datensatz entsteht.
+Der abgeschlossene Lauf verwendete eine auf dem Trainings-PC erweiterte
+Konvertierung für geprüfte EXIF-Drehungen und Szenengruppen. Diese Erweiterung
+liegt im zurückgebrachten Ergebnispaket; sie ist in diesem Skript noch nicht
+übernommen. Für die Reproduktion dieses Laufs die zugehörige Aufteilung
+`ampel_pilot_yolo_v2` verwenden, nicht die alte zufällige Aufteilung.
 
-```text
-traffic_light_training\runs\bosch_yolo26n_traffic_state\weights\best.pt
+Die Aufteilung erfolgt mit festem Seed in ungefähr 70 % Training, 15 %
+Validierung und 15 % Test. Pixelgleiche Bilder bleiben zusammen. Ähnliche
+Aufnahmen derselben Szene können ohne weitere Angaben trotzdem in mehreren
+Teilen landen. Für eine Gruppierung `--groups gruppen.csv` verwenden:
+Spalten `image_id,group`, genau eine Zuordnung pro Bild.
+
+## Auswertung und Verwendung
+
+Standardwerte: 40 Epochen, Bildgrösse 960, Batch 4. Bei zu wenig GPU-Speicher
+zunächst `--batch 2` verwenden. Die Farbton-Verschiebung ist deaktiviert, damit
+die Datenaugmentation die Bedeutung der Rot-/Grün-Klassen nicht verändert.
+Gewichte und Kennzahlen liegen unter `runs/<Laufname>/`. Neue Läufe legen unter
+`dataset_provenance/` die verwendete Konfiguration, ein vorhandenes
+`split_manifest.json` und SHA-256-Prüfsummen ab. Ein fehlendes Manifest wird
+ausdrücklich vermerkt. Die Kopien ersetzen nicht die Sicherung der Bilddaten.
+
+Modell und Schwellenwerte anhand der Validierung auswählen. Den separaten
+Ampel-Pilot-Testteil erst für die abschliessende Auswertung verwenden:
+
+```powershell
+& .\.venv\Scripts\python.exe evaluate.py --model .\runs\pedestrian_v1\weights\best.pt --data .\datasets\ampel_pilot_yolo_v2\dataset.yaml
 ```
 
-Wichtig: Das aktuelle Demo erwartet das COCO-Modell mit Ampelklasse 9.
-Ein trainiertes Vierklassen-Modell ist kein direkter Ersatz per `--model`;
-Klassenmapping und Zustandsauswertung muessen dafuer noch angepasst werden.
-Trainingsdaten und Ergebnisse bleiben lokal und werden von Git ignoriert.
+`--data` ist verpflichtend: Die Testbilder dürfen nicht im Training des
+gewählten Modells enthalten gewesen sein. Für einen anderen Lauf den zu ihm
+gehörenden Datensatzpfad einsetzen.
 
-Nach dem ersten Lauf pruefen wir gemeinsam die Kennzahlen und echte
-Kamerabilder. Erst dann mischen wir gezielt eigene Aufnahmen bei. Eigene Bilder
-werden nicht durch blindes Vervielfachen "staerker" gewichtet; besser ist eine
-kontrollierte Mischung und ein separater Testdatensatz, der nie trainiert wird.
+Für die Demo `best.pt` kopieren und mit `--model <Pfad> --model-mode state`
+starten. Die Farbe kommt dann direkt aus der Modellklasse. `--state-confidence`
+hat zunächst den Wert 0.60; dieser muss anhand der Validierung geprüft werden.
+Zeitliche Bestätigung und Rückkehr zu `UNBEKANNT` bleiben aktiv.
+
+Das Zweiklassenmodell erkennt kein Gelb. Fehlende Erkennung ergibt `UNBEKANNT`,
+dies ist keine eigene gelernte Klasse. Eigene ESP-Testaufnahmen separat halten
+und auch Bilder ohne Ampel, Bewegung, Gegenlicht und verschiedene Abstände
+prüfen. Aus Tests mit Handydisplays allein lässt sich keine robuste Erkennung
+im Strassenraum ableiten.
+
+Datensätze und Trainingsläufe sind von Git ausgeschlossen. Nur die vier
+[Demo-Modelle](../traffic_light_demo/models/README.md) werden mit Git verteilt.
+Offline-Tests: `python -m unittest discover -s tests -v`.

@@ -2,17 +2,21 @@
 #include "portal_protocol.h"
 #include "http_helpers.h"
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
+#include "esp_attr.h"
 #include "esp_check.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_random.h"
+#include "esp_rom_crc.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "lwip/sockets.h"
@@ -33,6 +37,56 @@ extern const char setup_html_end[] asm("_binary_setup_html_end");
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 
+/* WLAN-Daten fuer genau ein Aufwachen: nach einem Update per WLAN (esp_restart)
+ * oder aus dem Deep Sleep bis zur naechsten Beruehrung. Der RTC-Speicher
+ * uebersteht beides, aber keinen Stromausfall; in den Flash kommt nichts.
+ * Beim naechsten Start wird er gelesen und sofort geloescht.
+ * Liegt die Variable in der neuen Firmware an anderer Stelle, passt die
+ * Pruefsumme nicht und es kommt wie gewohnt das Setup-Portal. */
+#define HANDOFF_MAGIC 0x49495057u
+typedef struct {
+    uint32_t magic, size;
+    portal_credentials_t credentials;
+    uint32_t crc;
+} wifi_handoff_t;
+static RTC_NOINIT_ATTR wifi_handoff_t s_handoff;
+
+static uint32_t handoff_crc(void)
+{
+    return esp_rom_crc32_le(0, (const uint8_t *)&s_handoff, offsetof(wifi_handoff_t, crc));
+}
+
+void network_keep_for_restart(void)
+{
+    wifi_config_t config;
+    if (!network_connected() || esp_wifi_get_config(WIFI_IF_STA, &config) != ESP_OK) return;
+    memset(&s_handoff, 0, sizeof(s_handoff));
+    const size_t ssid_len = strnlen((const char *)config.sta.ssid, sizeof(config.sta.ssid));
+    const size_t password_len = strnlen((const char *)config.sta.password, sizeof(config.sta.password));
+    if (ssid_len > 0 && ssid_len < sizeof(s_handoff.credentials.ssid)
+        && password_len < sizeof(s_handoff.credentials.password)) {
+        memcpy(s_handoff.credentials.ssid, config.sta.ssid, ssid_len);
+        memcpy(s_handoff.credentials.password, config.sta.password, password_len);
+        s_handoff.magic = HANDOFF_MAGIC;
+        s_handoff.size = sizeof(s_handoff);
+        s_handoff.crc = handoff_crc();
+    }
+    secure_clear(&config, sizeof(config));
+}
+
+/* Nur nach esp_restart() oder Deep Sleep und mit gueltiger Pruefsumme. Loescht immer. */
+static bool take_handoff(portal_credentials_t *out)
+{
+    const portal_credentials_t *c = &s_handoff.credentials;
+    const esp_reset_reason_t reset = esp_reset_reason();
+    bool valid = (reset == ESP_RST_SW || reset == ESP_RST_DEEPSLEEP) && s_handoff.magic == HANDOFF_MAGIC
+        && s_handoff.size == sizeof(s_handoff) && s_handoff.crc == handoff_crc()
+        && c->ssid[0] && memchr(c->ssid, 0, sizeof(c->ssid)) && memchr(c->password, 0, sizeof(c->password));
+    if (valid) *out = *c;
+    secure_clear(&s_handoff, sizeof(s_handoff));
+    return valid;
+}
+
 bool network_setup_active(void) { return atomic_load(&s_setup); }
 bool network_connected(void)
 {
@@ -47,10 +101,24 @@ int network_setup_seconds(void)
 bool network_request_from_setup(httpd_req_t *req)
 {
     if (!atomic_load(&s_setup) || atomic_load(&s_stopping)) return false;
-    struct sockaddr_in local = {0};
+    struct sockaddr_storage local = {0};
     socklen_t len = sizeof(local);
-    return getsockname(httpd_req_to_sockfd(req), (struct sockaddr *)&local, &len) == 0
-        && local.sin_family == AF_INET && local.sin_addr.s_addr == inet_addr("192.168.4.1");
+    if (getsockname(httpd_req_to_sockfd(req), (struct sockaddr *)&local, &len) != 0) return false;
+    const in_addr_t setup_ip = inet_addr("192.168.4.1");
+    if (local.ss_family == AF_INET)
+        return ((const struct sockaddr_in *)&local)->sin_addr.s_addr == setup_ip;
+#if CONFIG_LWIP_IPV6
+    /* Mit IPv6 oeffnet esp_http_server Dual-Stack-Sockets: Eine IPv4-Verbindung
+     * meldet die lokale Adresse dann als ::ffff:192.168.4.1 (AF_INET6). */
+    if (local.ss_family == AF_INET6) {
+        static const uint8_t v4_mapped_prefix[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
+        const uint8_t *addr = ((const struct sockaddr_in6 *)&local)->sin6_addr.s6_addr;
+        in_addr_t v4;
+        memcpy(&v4, addr + 12, sizeof(v4));
+        return memcmp(addr, v4_mapped_prefix, sizeof(v4_mapped_prefix)) == 0 && v4 == setup_ip;
+    }
+#endif
+    return false;
 }
 
 static bool canonical_host(httpd_req_t *req)
@@ -174,6 +242,24 @@ static void dns_task(void *arg)
     vTaskDelete(NULL);
 }
 
+/* Setup-Passwort zum Abtippen: 10 Zeichen ohne Verwechsler (0/o, 1/l/i).
+ * 31 Zeichen hoch 10 sind etwa 49 Bit. Das Passwort gilt nur einmal und
+ * hoechstens 180 s, reicht aber auch gegen spaeteres Knacken eines
+ * mitgeschnittenen WPA2-Handshakes. */
+#define SETUP_PASSWORD_LEN 10
+static void random_readable(char *out, size_t len)
+{
+    static const char alphabet[] = "23456789abcdefghjkmnpqrstuvwxyz";
+    const uint32_t n = sizeof(alphabet) - 1;
+    const uint32_t limit = UINT32_MAX - (UINT32_MAX % n); /* ohne Modulo-Verzerrung */
+    for (size_t i = 0; i < len; i++) {
+        uint32_t r;
+        do { r = esp_random(); } while (r >= limit);
+        out[i] = alphabet[r % n];
+    }
+    out[len] = 0;
+}
+
 static void random_hex(char *out, size_t bytes)
 {
     const char hex_digits[] = "0123456789abcdef";
@@ -208,8 +294,8 @@ esp_err_t network_start(void)
     ESP_RETURN_ON_ERROR(esp_wifi_start(), TAG, "radio");
     s_wifi_started = true;
     random_hex(s_token, 16);
-    char password[25];
-    random_hex(password, 12);
+    char password[SETUP_PASSWORD_LEN + 1];
+    random_readable(password, SETUP_PASSWORD_LEN);
     ESP_RETURN_ON_ERROR(esp_wifi_stop(), TAG, "pause radio for AP configuration");
     uint8_t mac[6];
     ESP_RETURN_ON_ERROR(esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP), TAG, "MAC");
@@ -245,6 +331,14 @@ esp_err_t network_start(void)
            config.ap.ssid, password, SETUP_SECONDS);
     secure_clear(password, sizeof(password));
     secure_clear(&config, sizeof(config));
+    /* Nach Update oder Deep Sleep: gerettete WLAN-Daten wie aus dem Portal verwenden. Das
+     * Setup-WLAN laeuft trotzdem, falls die Verbindung nicht klappt. */
+    portal_credentials_t kept;
+    if (take_handoff(&kept)) {
+        if (xQueueSend(s_credentials, &kept, 0) == pdTRUE)
+            ESP_LOGI(TAG, "WLAN-Daten vom Neustart uebernommen, verbinde ohne Portal");
+        secure_clear(&kept, sizeof(kept));
+    }
     return ESP_OK;
 }
 
