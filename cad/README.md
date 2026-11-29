@@ -33,7 +33,9 @@ Die Deckel halten mit Stiften (Ø 1,2 mm) in runden Säulen (Ø 3 mm) an den Eck
 Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Über den
 Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende, 1 mm Rand oben
 und unten) hat der Platinendeckel eine Öffnung mit 2 mm Eckradius. Ein Kabelkanal
-führt vom Rahmen innen in beide Bügel.
+führt vom Rahmen innen in beide Bügel. Im Rahmen ist er so groß wie möglich
+(0,8 mm Wand): 5,2 mm breit, über den Gläsern 2–2,3 mm hoch, an der Nase und
+zu den Bügeln hin bis 4 mm hoch. Links beim Scharnier ist er 4,3 mm breit.
 
 Die hintere Abschlusswand des linken Bügels ist ein eigenes Teil
 (`Temple_L_Tail`). Die Platinentasche bleibt ganz im Bügel und ist hinten
