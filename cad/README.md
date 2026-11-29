@@ -42,6 +42,11 @@ geschoben (0,1 mm Spiel). Danach den Platinendeckel aufsetzen: Er sperrt die
 Kappe gegen Herausrutschen, seine hinteren Stifte sitzen in Löchern im Zapfen.
 Die Tasche ist innen 147,4 mm lang.
 
+Der Kameradeckel (`Camera_Cover`) hat an der Ober- und Unterkante seiner
+Rückwand je eine Schiene (0,6 × 0,6 mm). Er wird von außen in Nuten im
+Kamerahalter geschoben (0,1 mm Spiel). Nach außen hält er nur durch Reibung,
+bei Bedarf mit einem Tropfen Kleber sichern.
+
 Für den Tag-Connect TC2030 am Platinenende hat der Platinendeckel eine
 Öffnung (8,2 × 4,8 mm) für die Spitze des Steckers (7,24 × 3,81 mm). Die drei
 Führungsstifte ragen 3,175 mm über die Platinenoberseite hinaus, also durch
