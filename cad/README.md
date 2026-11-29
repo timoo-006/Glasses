@@ -47,12 +47,14 @@ Rückwand je eine Schiene (0,6 × 0,6 mm). Er wird von außen in Nuten im
 Kamerahalter geschoben (0,1 mm Spiel). Nach außen hält er nur durch Reibung,
 bei Bedarf mit einem Tropfen Kleber sichern.
 
-Für den Tag-Connect TC2030 am Platinenende hat der Platinendeckel eine
-Öffnung (8,2 × 4,8 mm) für die Spitze des Steckers (7,24 × 3,81 mm). Die drei
-Führungsstifte ragen 3,175 mm über die Platinenoberseite hinaus, also durch
-die Platine hindurch. Darum hat die Innenwand des Bügels drei Löcher
-(Ø 1,4 mm). Die Lage gilt für eine Platine, die mit der Bestückungsseite zum
-Deckel zeigt, hinten an der Endkappe anliegt und in der Höhe mittig sitzt.
+Für den Tag-Connect TC2030 am Platinenende hat die Innenwand des Bügels eine
+Öffnung (8,2 × 4,8 mm) für die Spitze des Steckers (7,24 × 3,81 mm). Der
+Stecker wird also von der Kopfseite angesetzt. Die drei Führungsstifte ragen
+3,175 mm über die Platinenoberseite hinaus, also durch die Platine hindurch.
+Darum hat der Platinendeckel drei Löcher (Ø 1,4 mm). Die Lage gilt für eine
+Platine, die mit der Bestückungsseite zur Innenwand zeigt, mit der Rückseite
+unter den Deckelsäulen liegt, hinten an der Endkappe anliegt und in der Höhe
+mittig sitzt.
 
 Die Schablone mit 100 % („Tatsächliche Größe") drucken und den 100-mm-Balken
 nachmessen.
