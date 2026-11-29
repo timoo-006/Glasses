@@ -30,7 +30,9 @@ Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 | `Glasses_Lens_Template_A4.pdf` | Schablone für zwei Linsen aus 1 mm Plexiglas |
 
 Die Deckel halten mit Stiften (Ø 1,2 mm) in runden Säulen (Ø 3 mm) an den Ecken der Taschen.
-Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Ein Kabelkanal
+Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Über den
+Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende, 1 mm Rand oben
+und unten) hat der Platinendeckel eine Öffnung mit 2 mm Eckradius. Ein Kabelkanal
 führt vom Rahmen innen in beide Bügel.
 
 Die hintere Abschlusswand des linken Bügels ist ein eigenes Teil
