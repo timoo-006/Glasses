@@ -1,0 +1,9 @@
+(version 1)
+# Touch sensor traces (Espressif ESP32-S3 HW design guidelines): trace-to-ground gap 0.5-1 mm, traces well isolated.
+# Inside the rule area 'touch_fanout' (ESP32/strap fan-out) the normal netclass clearance applies.
+(rule "touch_to_pour"
+  (constraint clearance (min 0.5mm))
+  (condition "A.NetClass == 'TOUCH' && B.Type == 'Zone'"))
+(rule "touch_isolation"
+  (constraint clearance (min 0.5mm))
+  (condition "A.NetClass == 'TOUCH' && B.NetClass != 'TOUCH' && !A.enclosedByArea('touch_fanout')"))

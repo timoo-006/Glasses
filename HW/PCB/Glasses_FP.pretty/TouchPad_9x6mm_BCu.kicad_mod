@@ -1,0 +1,38 @@
+(footprint "TouchPad_9x6mm_BCu"
+	(version 20260206)
+	(generator "claude")
+	(layer "F.Cu")
+	(descr "Capacitive touch electrode 9x6mm on B.Cu, solder-mask covered")
+	(property "Reference" "REF**"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		
+		(uuid "1bda0d45-a766-47b4-b4cb-1e091e4e143c")
+		(effects (font (size 0.8 0.8) (thickness 0.12)))
+	)
+	(property "Value" "TouchPad_9x6mm_BCu"
+		(at 0 2 0)
+		(layer "F.Fab")
+		
+		(uuid "310827bf-d742-437b-a53d-89bf8dbb1cd4")
+		(effects (font (size 0.8 0.8) (thickness 0.12)))
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "599035d4-ff6c-4aa6-a5ad-c1b38b148b05")
+		(effects (font (size 0.8 0.8) (thickness 0.12)))
+	)
+	(property "Description" "Capacitive touch electrode 9x6mm on B.Cu, solder-mask covered"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "fbe4aa8c-f708-4c2a-b118-10e4574bd6c2")
+		(effects (font (size 0.8 0.8) (thickness 0.12)))
+	)
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(pad "1" smd roundrect (at 0 0 0) (size 9.0 6.0)  (layers "B.Cu") (roundrect_rratio 0.15) (zone_connect 0) (uuid "87ef31aa-9928-4469-a3fd-14238dd687b4"))
+	(fp_rect (start -4.75 -3.25) (end 4.75 3.25) (stroke (width 0.05) (type solid)) (fill no) (layer "B.CrtYd") (uuid "5a85b162-68a7-40fa-a161-624a59c37424"))
+	(fp_rect (start -4.5 -3.0) (end 4.5 3.0) (stroke (width 0.1) (type solid)) (fill no) (layer "B.Fab") (uuid "79368086-453c-48a8-bd74-2829052fc575"))
+)
