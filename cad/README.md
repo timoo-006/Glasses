@@ -1,0 +1,67 @@
+# 3D-Modell der Brille
+
+Gehäuse der Brille aus Autodesk Fusion: Rahmen mit Plexiglaslinsen, zwei
+Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
+170,0 mm breit. Die Bügel sind mit Metallscharnieren befestigt (Blätter
+8,2 × 6 × 1 mm, bündig eingelassen).
+
+| Datei | Inhalt |
+| --- | --- |
+| `Glasses.f3d` | Export des Fusion-Dokuments **Glasses** |
+| `print/` | STL-Dateien für den Druck und die Linsenschablone |
+| `lenses/` | Linsenkörper als STL, Grundlage für die Schablone |
+| `tools/export_parts.py` | Fusion-Skript, exportiert alle Teile in diesen Ordner |
+| `tools/lens_template.py` | erzeugt die Linsenschablone (A4, Maßstab 1:1) |
+| [AGENTS.md](AGENTS.md) | Ablauf nach Änderungen am Modell |
+
+## Druckteile
+
+| Datei | Teil |
+| --- | --- |
+| `Glasses_Frame_Front.stl` | vordere Rahmenhälfte, mit drei Stiften |
+| `Glasses_Frame_Back.stl` | hintere Rahmenhälfte, mit Löchern für die Stifte |
+| `Glasses_Frame_Ext_R.stl` | Scharnierblock rechts, wird an den Rahmen geklebt |
+| `Glasses_Temple_L.stl` | linker Bügel mit Kamerahalter und Platinentasche |
+| `Glasses_Temple_L_Tail.stl` | Endkappe des linken Bügels, seitlich auf Schienen eingeschoben |
+| `Glasses_Temple_R.stl` | rechter Bügel mit Akkutasche |
+| `Glasses_PCB_Cover.stl` | Deckel der Platinentasche |
+| `Glasses_Battery_Cover.stl` | Deckel der Akkutasche |
+| `Glasses_Camera_Cover.stl` | Außenwand und Rückwand des Kamerahalters |
+| `Glasses_Lens_Template_A4.pdf` | Schablone für zwei Linsen aus 1 mm Plexiglas |
+
+Die Deckel halten mit Stiften (Ø 1,2 mm) in runden Säulen (Ø 3 mm) an den Ecken der Taschen.
+Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Über den
+Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende, 1 mm Rand oben
+und unten) hat der Platinendeckel eine Öffnung mit 2 mm Eckradius. Ein Kabelkanal
+führt vom Rahmen innen in beide Bügel. Im Rahmen ist er so groß wie möglich
+(0,8 mm Wand): 5,2 mm breit, über den Gläsern 2–2,3 mm hoch, an der Nase und
+zu den Bügeln hin bis 8 mm hoch. Links beim Scharnier ist er 4,3 mm breit.
+Die Durchgänge in die Bügel sind links 2,8 × 9,4 mm (durch Rahmenende und
+Bügelinnenwand in den Kameraraum) und rechts 4,0 × 10,6 mm (durch Rahmenende
+und Scharnierblock in die Akkutasche).
+
+Die hintere Abschlusswand des linken Bügels ist ein eigenes Teil
+(`Temple_L_Tail`). Die Platinentasche bleibt ganz im Bügel und ist hinten
+offen, damit die Platine von hinten eingeschoben werden kann. Die Endkappe hat
+einen Zapfen, der 2,6 mm in die Tasche reicht. Zwei Schienen oben und unten an
+diesem Zapfen werden von der Außenseite in Nuten in Decke und Boden der Tasche
+geschoben (0,1 mm Spiel). Danach den Platinendeckel aufsetzen: Er sperrt die
+Kappe gegen Herausrutschen, seine hinteren Stifte sitzen in Löchern im Zapfen.
+Die Tasche ist innen 147,4 mm lang.
+
+Der Kameradeckel (`Camera_Cover`) hat an der Ober- und Unterkante seiner
+Rückwand je eine Schiene (0,6 × 0,6 mm). Er wird von außen in Nuten im
+Kamerahalter geschoben (0,1 mm Spiel). Nach außen hält er nur durch Reibung,
+bei Bedarf mit einem Tropfen Kleber sichern.
+
+Für den Tag-Connect TC2030 am Platinenende hat die Innenwand des Bügels eine
+Öffnung (8,2 × 4,8 mm) für die Spitze des Steckers (7,24 × 3,81 mm). Der
+Stecker wird also von der Kopfseite angesetzt. Die drei Führungsstifte ragen
+3,175 mm über die Platinenoberseite hinaus, also durch die Platine hindurch.
+Darum hat der Platinendeckel drei Löcher (Ø 1,4 mm). Die Lage gilt für eine
+Platine, die mit der Bestückungsseite zur Innenwand zeigt, mit der Rückseite
+unter den Deckelsäulen liegt, hinten an der Endkappe anliegt und in der Höhe
+mittig sitzt.
+
+Die Schablone mit 100 % („Tatsächliche Größe") drucken und den 100-mm-Balken
+nachmessen.

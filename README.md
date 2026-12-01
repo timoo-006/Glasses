@@ -12,6 +12,7 @@ einem Smartphone ist ein weiterer Entwicklungsschritt.
 | [IIP_Brille](IIP_Brille/README.md) | Pinbelegung und Board-Funktionen der eigenen Platine, Rev A2 |
 | [firmware](firmware/README.md) | Kamerastream, WLAN-Einrichtung und Akkuüberwachung |
 | [vision](vision/README.md) | Ampelerkennung, Trainingsskripte und frühere XIAO-Kameratests |
+| [cad](cad/README.md) | Fusion-Modell des Gehäuses, STL-Dateien für den Druck und Linsenschablone |
 
 Die Platine verwendet einen ESP32-S3FN8 mit 8 MB Flash, Quad-PSRAM und einer
 OV5640-Kamera. Der Akku besteht aus zwei parallel geschalteten 130-mAh-Zellen.
