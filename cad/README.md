@@ -30,12 +30,17 @@ Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 | `Glasses_Lens_Template_A4.pdf` | Schablone für zwei Linsen aus 1 mm Plexiglas |
 
 Die beiden Rahmenhälften werden mit drei Stiften der vorderen Hälfte
-zusammengesteckt. Die Stifte an den Rahmenenden haben Ø 3,0 mm, der Stift an
-der Nase Ø 1,6 mm, denn darüber verläuft der Kabelkanal. Alle sind 2,3 mm lang
-mit gerundeter Spitze. Die Löcher in der hinteren Hälfte sind 0,2 mm größer
-und 2,5 mm tief.
+zusammengesteckt. Alle drei haben Ø 3,0 mm und sind 2,3 mm lang, mit
+abgerundeter oder angefaster Spitze. Die Löcher in der hinteren Hälfte haben
+Ø 3,2 mm und sind 2,5 mm tief. An der Nase ist der Rahmen um den Stift herum
+5 mm breit gefüllt. Der Kabelkanal läuft dort 2,4 mm hoch über den Stift.
 
-Die Deckel halten mit Stiften (Ø 1,2 mm) in runden Säulen (Ø 3 mm) an den Ecken der Taschen.
+Die Deckel halten mit Stiften (Ø 1,4 mm, 1,4 mm lang, 0,2 mm Fase) in Löchern
+(Ø 1,6 mm) in runden Säulen (Ø 3,2 mm) an den Ecken der Taschen. Wo eine Säule
+an eine Außenwand stößt, ist sie nur in den freien Raum gewachsen. Die Wand um
+das Loch ist überall mindestens 0,7 mm dick. Die beiden hinteren Stifte des
+Platinendeckels sitzen in der Endkappe auf 47,9 und 55,1 mm Höhe, je 0,7 mm
+weiter innen als früher, damit die Wand um die Löcher 0,8 mm dick bleibt.
 Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Über den
 Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende) hat der
 Platinendeckel eine Öffnung von 31 × 6 mm mit 2 mm Eckradius. Sie reicht von
