@@ -29,6 +29,12 @@ Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 | `Glasses_Camera_Cover.stl` | Außenwand und Rückwand des Kamerahalters |
 | `Glasses_Lens_Template_A4.pdf` | Schablone für zwei Linsen aus 1 mm Plexiglas |
 
+Die beiden Rahmenhälften werden mit drei Stiften der vorderen Hälfte
+zusammengesteckt. Die Stifte an den Rahmenenden haben Ø 3,0 mm, der Stift an
+der Nase Ø 1,6 mm, denn darüber verläuft der Kabelkanal. Alle sind 2,3 mm lang
+mit gerundeter Spitze. Die Löcher in der hinteren Hälfte sind 0,2 mm größer
+und 2,5 mm tief.
+
 Die Deckel halten mit Stiften (Ø 1,2 mm) in runden Säulen (Ø 3 mm) an den Ecken der Taschen.
 Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Über den
 Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende) hat der
