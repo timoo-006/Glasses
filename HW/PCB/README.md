@@ -1,6 +1,6 @@
-# Platine (PCB) – Rev A2
+# PCB
 
-KiCad-Projekt der Brillenplatine. Die Platine sitzt im linken Bügel und trägt
+KiCad-Projekt vom Brillen PCB. Die Platine sitzt im linken Bügel und trägt
 Mikrocontroller, Kamera-Anschluss, Speicher, Sensorik und Ladeelektronik.
 
 | Eigenschaft | Wert |
@@ -9,7 +9,7 @@ Mikrocontroller, Kamera-Anschluss, Speicher, Sensorik und Ladeelektronik.
 | Abmessungen | 145 × 10 mm |
 | Lagen | 4 (F.Cu, In1 = GND, In2 = Versorgung, B.Cu) |
 | Lagenaufbau | JLCPCB JLC04101H-3313, 1,0 mm (Grundlage für die 50-Ω-Antennenleitung) |
-| Layoutstand | 10.10.2026, Fertigungsdaten vom selben Tag |
+| Layoutstand | 5.12.2026 (V2), Fertigungsdaten noch von 10.10.2026 (V1) |
 
 ## Hauptkomponenten
 
@@ -30,20 +30,19 @@ Mikrocontroller, Kamera-Anschluss, Speicher, Sensorik und Ladeelektronik.
 | TP1–TP3 | 8 × 6 mm, Unterseite | Kapazitive Touchpads |
 
 Pinbelegung und Ansteuerung aller Komponenten stehen in der Board-Library
-[`IIP_Brille`](../../IIP_Brille/README.md).
 
 ## Dateien
 
 | Datei / Ordner | Inhalt |
 | --- | --- |
 | `Glasses.kicad_pro` | KiCad-Projekt (öffnen mit KiCad 10) |
-| `Glasses.kicad_sch` | Schaltplan |
-| `Glasses.kicad_pcb` | Layout |
+| `Glasses.kicad_sch` | Schaltplan aktualisiert mit allen Learnings, stand 5.12.2026 (V2) |
+| `Glasses.kicad_pcb` | Layout aktualisiert mit allen Learnings, stand 5.12.2026 (V2) |
 | `Glasses.kicad_dru` | Zusätzliche Designregeln |
 | `Glasses_FP.pretty/`, `fp-lib-table` | Projekteigene Footprints (Touchpads, SD-NAND, RF-0402, Quarz, Akku-Pads) |
-| `Glasses_Schematic.pdf` | Schaltplan als PDF, aus dem aktuellen Schaltplan exportiert |
-| `Fertigung/` | Gerber, Bohrdaten, Gerber-Jobdatei, IPC-D-356-Netzliste, BOM und Bestückungsliste (CPL) im JLCPCB-Format |
-| `PCB_offene_Punkte.txt` | Prüfliste vor der Bestellung (Stand 02.10.2026, teilweise erledigt) |
+| `Fertigung V1/` | Alle Fertigungsdaten, mit welchen Gruppe im HS26 das erste PCB (V1) bestellte |
+| `hw/` | Alle Datenblätter zu verbauten Komponenten |
+| `schematic/` | Schema V2, Stand 5.12.2026, mit allen Learnings & Änderungen während des Projektes |
 
 Die projekteigene Footprint-Bibliothek wird über `${KIPRJMOD}` relativ
 eingebunden. Das Projekt öffnet sich daher ohne weitere Einrichtung.
@@ -58,5 +57,4 @@ eingebunden. Das Projekt öffnet sich daher ohne weitere Einrichtung.
   Bestellung Via-Plugging wählen oder Pastenöffnungen verkleinern.
 - Der Mikrofon-Footprint ist nicht vorhanden. GPIO45/46 enden an Pull-downs.
 
-Nicht im Repository: KiCad-Backups, lokale Projekteinstellungen
-(`*.kicad_prl`), Datenblätter der Hersteller und die Bestellliste.
+Gesamte HW wurde von dimensioniert und erstellt durch: Mauro Blatter

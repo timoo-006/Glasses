@@ -7,6 +7,8 @@
 	(title_block
 		(title "Smart Glasses IIP")
 		(date "19.09.2026")
+		(rev "V2")
+		(comment 1 "Mauro Blatter")
 	)
 	(lib_symbols
 		(symbol "Battery_Management:BQ24075RGT"
@@ -7100,124 +7102,8 @@
 			)
 			(embedded_fonts no)
 		)
-	
-        	(symbol "power:PWR_FLAG"
-    		(power global)
-    		(pin_numbers
-    			(hide yes)
-    		)
-    		(pin_names
-    			(offset 0)
-    			(hide yes)
-    		)
-    		(exclude_from_sim no)
-    		(in_bom yes)
-    		(on_board yes)
-    		(in_pos_files yes)
-    		(duplicate_pin_numbers_are_jumpers no)
-    		(property "Reference" "#FLG"
-    			(at 0 1.905 0)
-    			(show_name no)
-    			(do_not_autoplace no)
-    			(hide yes)
-    			(effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    		)
-    		(property "Value" "PWR_FLAG"
-    			(at 0 3.81 0)
-    			(show_name no)
-    			(do_not_autoplace no)
-    			(effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    		)
-    		(property "Footprint" ""
-    			(at 0 0 0)
-    			(show_name no)
-    			(do_not_autoplace no)
-    			(hide yes)
-    			(effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    		)
-    		(property "Datasheet" ""
-    			(at 0 0 0)
-    			(show_name no)
-    			(do_not_autoplace no)
-    			(hide yes)
-    			(effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    		)
-    		(property "Description" "Special symbol for telling ERC where power comes from"
-    			(at 0 0 0)
-    			(show_name no)
-    			(do_not_autoplace no)
-    			(hide yes)
-    			(effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    		)
-    		(property "ki_keywords" "flag power"
-    			(at 0 0 0)
-    			(show_name no)
-    			(do_not_autoplace no)
-    			(hide yes)
-    			(effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    		)
-    		(symbol "PWR_FLAG_0_0"
-    			(pin power_out line
-    				(at 0 0 90)
-    				(length 0)
-    				(name ""
-    					(effects
-    						(font
-    							(size 1.27 1.27)
-    						)
-    					)
-    				)
-    				(number "1"
-    					(effects
-    						(font
-    							(size 1.27 1.27)
-    						)
-    					)
-    				)
-    			)
-    		)
-    		(symbol "PWR_FLAG_0_1"
-    			(polyline
-    				(pts
-    					(xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)
-    				)
-    				(stroke
-    					(width 0)
-    					(type default)
-    				)
-    				(fill
-    					(type none)
-    				)
-    			)
-    		)
-    		(embedded_fonts no)
-    	)
-  )
-	(text "Do not assemble R31!"
+	)
+	(text "Do not assemble R30!"
 		(exclude_from_sim no)
 		(at 162.306 258.064 0)
 		(effects
@@ -7227,9 +7113,9 @@
 		)
 		(uuid "01f6d635-072b-4c48-bf11-93c746e4b16b")
 	)
-	(text "External Oscillator"
+	(text "External 40MHz Oscillator\nUsed for base clock of ESP"
 		(exclude_from_sim no)
-		(at 22.352 218.694 0)
+		(at 26.924 218.186 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7247,7 +7133,7 @@
 		)
 		(uuid "179fcf53-44c1-4940-81c0-6f9039765c69")
 	)
-	(text "Place R26-28 near ESP"
+	(text "Place R6, R12, R13 near ESP"
 		(exclude_from_sim no)
 		(at 42.672 61.214 0)
 		(effects
@@ -7307,15 +7193,25 @@
 		)
 		(uuid "5fd9ad78-2db3-4cad-9625-4a8ed10f9b85")
 	)
-	(text "Touch sensing pads"
+	(text "TP1 - 3 are Touch sensing pads"
 		(exclude_from_sim no)
-		(at 22.606 88.138 0)
+		(at 30.988 88.646 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 		)
 		(uuid "651c68d4-40c3-4d5c-a3c2-913e93d2b54c")
+	)
+	(text "Planneed Connector had contacts at\n the bottom and caused camera not working, \nnew one: LCSC; C506794, FH12A-24S-0.5SH(55)\n also available on Farnell works properly. \nNo changes in Layout needed"
+		(exclude_from_sim no)
+		(at 240.538 248.412 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "6ac403ee-bb4c-4f22-a89b-803494656b77")
 	)
 	(text "6-Axis IMU"
 		(exclude_from_sim no)
@@ -7347,7 +7243,7 @@
 		)
 		(uuid "9f2e30c4-a63a-4eea-835b-8e39fbef9135")
 	)
-	(text "C28 and C27 will not be assembled because the Antenna should have a 50 Ohm Resistance by factory. \nHowever we will keep the footprints in case of change. \n\nThe Antenna will be connected to a mini Coax Jack. \n\nFor the L4, we will use a 0 Ohm Resistor an no resistance needed there\n\nFurther: Harmonics at 4.8 and 7.2 GHz are beeing attenuated\n\nAntenna AE1: FPC-Antenne Molex 146153-0050"
+	(text "C32 and C33 will not be assembled because the Antenna should have a 50 Ohm Resistance by factory. \nTo ensure that the antenna path on board wont become longer then needed the footprints wont be maufactured.\n\nThe Antenna will be connected to a mini Coax Jack (Hirose U.FL). \n\nFor the L4, we will use a 0 Ohm Resistor an no resistance needed there\n\nFurther: Harmonics at 4.8 and 7.2 GHz are beeing attenuated\n\nAntenna AE1: FPC-Antenne Molex 146153-0050"
 		(exclude_from_sim no)
 		(at 70.866 270.256 0)
 		(effects
@@ -7357,7 +7253,7 @@
 		)
 		(uuid "a619e256-f68b-4fde-93df-88cce3e04a07")
 	)
-	(text "CAM_PWDM and CAM_RES must be Open Draain\nNo internal pullup needed at IMU_INT1"
+	(text "CAM_PWDM and CAM_RES must be Open Drain\nNo internal pullup needed at IMU_INT1"
 		(exclude_from_sim no)
 		(at 159.258 182.626 0)
 		(effects
@@ -7376,6 +7272,26 @@
 			)
 		)
 		(uuid "b6ed30d5-90e7-4f73-90af-b735bfb19edb")
+	)
+	(text "To reset ESP, bridge R30\nwith a tweezer"
+		(exclude_from_sim no)
+		(at 161.29 281.686 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "b91126f0-079a-4c5d-b8a6-b67affc227a3")
+	)
+	(text "Tag Connect\nTC2030-PKT-NL 6-Pin No-Legs"
+		(exclude_from_sim no)
+		(at 118.11 49.276 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "c390d2a3-44d1-4066-a02b-826cc88226f1")
 	)
 	(text "Only assemble R40 & R41\nin case of adding a microphone"
 		(exclude_from_sim no)
@@ -7397,7 +7313,7 @@
 		)
 		(uuid "d0a63b23-ea42-45b4-8cd2-ec9c8d2aa10a")
 	)
-	(text "Do not assemble R30!"
+	(text "Do not assemble R15!"
 		(exclude_from_sim no)
 		(at 121.412 98.552 0)
 		(effects
@@ -7502,7 +7418,7 @@
 		(uuid "42f9d840-9ee4-4d6d-8bff-9a79c8fa060b")
 	)
 	(junction
-		(at 132.08 36.83)
+		(at 134.62 36.83)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "45020ae1-d999-4246-a59b-0ef5b5943eb7")
@@ -8121,7 +8037,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 36.83) (xy 132.08 39.37)
+			(xy 134.62 36.83) (xy 134.62 39.37)
 		)
 		(stroke
 			(width 0)
@@ -8221,7 +8137,7 @@
 	)
 	(polyline
 		(pts
-			(xy 11.43 91.44) (xy 60.96 91.44)
+			(xy 12.7 91.44) (xy 62.23 91.44)
 		)
 		(stroke
 			(width 0)
@@ -8311,6 +8227,16 @@
 	)
 	(wire
 		(pts
+			(xy 86.36 85.09) (xy 83.82 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3abbfd3a-7233-4a52-ba13-b66e8d5ff0d0")
+	)
+	(wire
+		(pts
 			(xy 264.16 144.78) (xy 287.02 144.78)
 		)
 		(stroke
@@ -8351,7 +8277,17 @@
 	)
 	(wire
 		(pts
-			(xy 120.65 31.75) (xy 132.08 31.75)
+			(xy 124.46 34.29) (xy 120.65 34.29)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3ead1edd-fc66-422c-afc0-c1aa017c3521")
+	)
+	(wire
+		(pts
+			(xy 120.65 31.75) (xy 134.62 31.75)
 		)
 		(stroke
 			(width 0)
@@ -8441,6 +8377,16 @@
 	)
 	(wire
 		(pts
+			(xy 81.28 77.47) (xy 81.28 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "429e2a37-ea43-4156-a4e1-2c9c67918414")
+	)
+	(wire
+		(pts
 			(xy 367.03 62.23) (xy 369.57 62.23)
 		)
 		(stroke
@@ -8498,6 +8444,16 @@
 			(type default)
 		)
 		(uuid "4508462a-9c6d-4552-bba2-3924a9dc7c56")
+	)
+	(wire
+		(pts
+			(xy 81.28 85.09) (xy 83.82 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "45de2309-5b77-4541-b4c0-a0edc9b258ee")
 	)
 	(wire
 		(pts
@@ -8998,6 +8954,16 @@
 			(type default)
 		)
 		(uuid "877cdc1b-7f7c-41c8-a40d-ff0eb4246c8b")
+	)
+	(wire
+		(pts
+			(xy 86.36 77.47) (xy 86.36 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "880a0075-ecba-40e9-8ee0-51b3453b2a70")
 	)
 	(wire
 		(pts
@@ -9541,7 +9507,7 @@
 	)
 	(polyline
 		(pts
-			(xy 60.96 91.44) (xy 60.96 53.34)
+			(xy 62.23 91.44) (xy 62.23 53.34)
 		)
 		(stroke
 			(width 0)
@@ -9591,7 +9557,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 31.75) (xy 132.08 36.83)
+			(xy 134.62 31.75) (xy 134.62 36.83)
 		)
 		(stroke
 			(width 0)
@@ -9881,7 +9847,7 @@
 	)
 	(wire
 		(pts
-			(xy 120.65 36.83) (xy 132.08 36.83)
+			(xy 120.65 36.83) (xy 134.62 36.83)
 		)
 		(stroke
 			(width 0)
@@ -11041,7 +11007,7 @@
 	)
 	(global_label "VBUS"
 		(shape bidirectional)
-		(at 120.65 34.29 0)
+		(at 124.46 34.29 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -11050,7 +11016,7 @@
 		)
 		(uuid "df7c5933-0a6e-49b7-bb51-ef3b98188862")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 120.65 34.29 0)
+			(at 124.46 34.29 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12161,7 +12127,7 @@
 		(dnp no)
 		(uuid "12f2e981-575d-46d2-85fb-e226d4fab199")
 		(property "Reference" "D2"
-			(at 77.28 73.66 90)
+			(at 76.962 71.12 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12172,7 +12138,7 @@
 			)
 		)
 		(property "Value" "LED_red"
-			(at 77.28 73.66 90)
+			(at 71.882 73.66 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12240,138 +12206,6 @@
 				)
 			)
 		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 86.36 73.66 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "7182fe09-df24-4a5a-af3c-c8075b9b6ed0")
-		(property "Reference" "D3"
-			(at 90.36 73.66 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "LED_green"
-			(at 90.36 73.66 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 83.82 77.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 83.82 77.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Dual LED, common cathode on pin 3"
-			(at 83.82 77.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C125094"
-			(at 83.82 77.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "0624c944-a32d-4612-957a-08321dc45f70")
-		)
-		(pin "2"
-			(uuid "5f09b042-3752-4da6-81ec-da7747c52fdf")
-		)
-		(instances
-			(project "Glasses"
-				(path "/b86ae22f-dfd6-4dea-a6af-06d4f8d5b663"
-					(reference "D3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 81.28 77.47) (xy 81.28 85.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "429e2a37-ea43-4156-a4e1-2c9c67918414")
-	)
-	(wire
-		(pts
-			(xy 81.28 85.09) (xy 83.82 85.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "45de2309-5b77-4541-b4c0-a0edc9b258ee")
-	)
-	(wire
-		(pts
-			(xy 86.36 77.47) (xy 86.36 85.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "880a0075-ecba-40e9-8ee0-51b3453b2a70")
-	)
-	(wire
-		(pts
-			(xy 86.36 85.09) (xy 83.82 85.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3abbfd3a-7233-4a52-ba13-b66e8d5ff0d0")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -12544,7 +12378,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 132.08 39.37 0)
+		(at 134.62 39.37 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12555,7 +12389,7 @@
 		(fields_autoplaced yes)
 		(uuid "15df150f-2496-417b-9571-261fc6c8277a")
 		(property "Reference" "#PWR06"
-			(at 132.08 45.72 0)
+			(at 134.62 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12566,7 +12400,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 132.08 44.45 0)
+			(at 134.62 44.45 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12576,7 +12410,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 132.08 39.37 0)
+			(at 134.62 39.37 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12587,7 +12421,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 132.08 39.37 0)
+			(at 134.62 39.37 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12598,7 +12432,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 132.08 39.37 0)
+			(at 134.62 39.37 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16509,7 +16343,7 @@
 			)
 		)
 		(property "Value" "Bridge (0R)"
-			(at 64.77 238.125 90)
+			(at 64.77 237.49 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -17450,6 +17284,98 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:LED")
+		(at 86.36 73.66 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7182fe09-df24-4a5a-af3c-c8075b9b6ed0")
+		(property "Reference" "D3"
+			(at 89.154 71.374 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "LED_green"
+			(at 89.154 73.914 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 83.82 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 83.82 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Dual LED, common cathode on pin 3"
+			(at 83.82 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C125094"
+			(at 83.82 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0624c944-a32d-4612-957a-08321dc45f70")
+		)
+		(pin "2"
+			(uuid "5f09b042-3752-4da6-81ec-da7747c52fdf")
+		)
+		(instances
+			(project "Glasses"
+				(path "/b86ae22f-dfd6-4dea-a6af-06d4f8d5b663"
+					(reference "D3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 149.86 88.9 0)
 		(unit 1)
@@ -17921,7 +17847,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C202112"
+		(property "LCSC" "C506794"
 			(at 279.4 227.33 0)
 			(hide yes)
 			(show_name no)
@@ -21824,7 +21750,7 @@
 			)
 		)
 		(property "Value" "LED"
-			(at 292.862 77.216 90)
+			(at 294.386 77.216 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26280,208 +26206,7 @@
 			)
 		)
 	)
-	  (symbol (lib_id "power:PWR_FLAG") (at 38.1 39.37 0) (unit 1)
-    (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no)
-    (uuid "20748ab4-255c-4952-bfa3-df080ef9ac76")
-    (property "Reference" "#FLG01"
-      (at 38.1 41.275 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Value" "PWR_FLAG"
-      (at 38.1 43.18 0)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Footprint" ""
-      (at 38.1 39.37 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Datasheet" ""
-      (at 38.1 39.37 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Description" "Special symbol for telling ERC where power comes from"
-      (at 38.1 39.37 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (pin "1" (uuid "02ca59e0-95d2-408d-b37a-5b4a725be155"))
-    (instances
-      (project "Glasses"
-        (path "/b86ae22f-dfd6-4dea-a6af-06d4f8d5b663"
-          (reference "#FLG01")
-          (unit 1)
-        )
-      )
-    )
-  )
-    (symbol (lib_id "power:PWR_FLAG") (at 120.65 34.29 0) (unit 1)
-    (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no)
-    (uuid "e7a29a15-1de0-4237-b27a-7a3d567be92f")
-    (property "Reference" "#FLG02"
-      (at 120.65 36.195 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Value" "PWR_FLAG"
-      (at 120.65 38.1 0)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Footprint" ""
-      (at 120.65 34.29 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Datasheet" ""
-      (at 120.65 34.29 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Description" "Special symbol for telling ERC where power comes from"
-      (at 120.65 34.29 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (pin "1" (uuid "28039e44-c14e-4732-832d-672217935448"))
-    (instances
-      (project "Glasses"
-        (path "/b86ae22f-dfd6-4dea-a6af-06d4f8d5b663"
-          (reference "#FLG02")
-          (unit 1)
-        )
-      )
-    )
-  )
-    (symbol (lib_id "power:PWR_FLAG") (at 370.84 111.76 0) (unit 1)
-    (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no)
-    (uuid "c28e65c4-874b-409f-ae35-cc6e8dd90cf9")
-    (property "Reference" "#FLG03"
-      (at 370.84 113.665 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Value" "PWR_FLAG"
-      (at 370.84 115.57 0)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Footprint" ""
-      (at 370.84 111.76 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Datasheet" ""
-      (at 370.84 111.76 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (property "Description" "Special symbol for telling ERC where power comes from"
-      (at 370.84 111.76 0)
-      (hide yes)
-      (show_name no)
-      (do_not_autoplace no)
-      (effects
-    				(font
-    					(size 1.27 1.27)
-    				)
-    			)
-    )
-    (pin "1" (uuid "a57652e9-8f91-4c80-9b2b-fe087bcbca15"))
-    (instances
-      (project "Glasses"
-        (path "/b86ae22f-dfd6-4dea-a6af-06d4f8d5b663"
-          (reference "#FLG03")
-          (unit 1)
-        )
-      )
-    )
-  )
-  (sheet_instances
+	(sheet_instances
 		(path "/"
 			(page "1")
 		)

@@ -240,7 +240,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": ""
+      "sch_revision": "V2"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -873,13 +873,18 @@
       {
         "filename": "Glasses.kicad_sch",
         "name": "Glasses",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "b86ae22f-dfd6-4dea-a6af-06d4f8d5b663"
       }
     ],
     "used_designators": "",
     "variants": []
   },
-  "sheets": [],
+  "sheets": [
+    [
+      "b86ae22f-dfd6-4dea-a6af-06d4f8d5b663",
+      "Glasses"
+    ]
+  ],
   "text_variables": {},
   "tuning_profiles": {
     "meta": {

@@ -1,0 +1,11 @@
+Erweiterungsmöglichkeiten / Zukunft: 
+
+- PCB Grösse anpassen: Mit geschicktem layouten kann man da einiges rausholen. Speziell die Länge kann man auf ca 130mm runterbringen. 
+- Kamerakabel besser Lösung finden
+- Feine Verbesserungen im Layout, es wurde sich nicht an alle Guidelines gehalten
+- Mikrofon fix verbauen
+- Lautsprecher falls nötig
+- Softwarepearing verbessern -> Versuchen ans Apple Ökosystem anzupassen 
+- Eigene App (die man in AppStore/ PlayStore herunterladen kann)
+- Evt. Für eine Gesammtrevision evt zu einem besseren ESP32 wechseln (evt ESP32-P4)
+
