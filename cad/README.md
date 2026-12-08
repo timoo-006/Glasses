@@ -3,7 +3,11 @@
 Gehäuse der Brille aus Autodesk Fusion: Rahmen mit Plexiglaslinsen, zwei
 Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 170,0 mm breit. Die Bügel sind mit Metallscharnieren befestigt (Blätter
-8,2 × 6 × 1 mm, bündig eingelassen).
+8,2 × 6 × 1 mm, bündig eingelassen). Die Aussparungen dafür sind 1 mm tief und
+8,4 mm hoch (z 47,8–56,2), reichen also 2 mm unter das Scharnierblatt. In den
+Bügeln sind sie zusätzlich 1 mm länger nach hinten (rechts bis 20,2 mm, links
+bis 10,9 mm). Hinter den Aussparungen in den Bügeln ist die Innenwand auf 0,85 mm
+Restwand verstärkt.
 
 | Datei | Inhalt |
 | --- | --- |
@@ -43,8 +47,8 @@ Platinendeckels sitzen in der Endkappe auf 47,9 und 55,1 mm Höhe, je 0,7 mm
 weiter innen als früher, damit die Wand um die Löcher 0,8 mm dick bleibt.
 Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Über den
 Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende) hat der
-Platinendeckel eine Öffnung von 31 × 6 mm mit 2 mm Eckradius. Sie reicht von
-66 bis 97 mm und liegt oben und unten 2 mm innerhalb der Platinenkante. Ein
+Platinendeckel eine Öffnung von 32 × 7 mm mit 2 mm Eckradius. Sie reicht von
+65,5 bis 97,5 mm und liegt oben und unten 1,5 mm innerhalb der Platinenkante. Ein
 Kabelkanal führt vom Rahmen innen in beide Bügel. Im Rahmen ist er so groß wie
 möglich (0,8 mm Wand): 5,2 mm breit, über den Gläsern 2–2,3 mm hoch, an der
 Nase und zu den Bügeln hin bis 8 mm hoch. Links beim Scharnier ist er 4,3 mm

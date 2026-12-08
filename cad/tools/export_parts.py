@@ -8,6 +8,10 @@ Run it in Fusion (Utilities > Scripts and Add-Ins, or through the Fusion MCP
   cad/lenses/Plexi_Lens_<L|R>.stl  lens bodies, input for tools/lens_template.py
 
 Fusion works in cm internally, but the STL files are written in mm.
+
+To export only some parts (much faster), list their body names in ONLY, for
+example ONLY = ['PCB_Cover']. Set WRITE_F3D = False to skip the slow Fusion
+archive; write it at least once before committing.
 """
 import os
 
@@ -24,6 +28,10 @@ PRINT_PARTS = [
     'PCB_Cover', 'Battery_Cover', 'Camera_Cover',
 ]
 LENSES = ['Plexi_Lens_L', 'Plexi_Lens_R']
+
+# Empty list = export everything. Otherwise only these body names.
+ONLY = []
+WRITE_F3D = True
 
 # After some timeline recomputes Fusion renames the camera cover body.
 RENAME = {'CC_Side': 'Camera_Cover', 'Camera_Cover_Base': 'Camera_Cover'}
@@ -52,7 +60,8 @@ def run(_context):
             body.name = RENAME[body.name]
 
     bodies = {b.name: b for b in root.bRepBodies}
-    missing = [n for n in PRINT_PARTS + LENSES if n not in bodies]
+    wanted = lambda n: not ONLY or n in ONLY
+    missing = [n for n in PRINT_PARTS + LENSES if wanted(n) and n not in bodies]
     if missing:
         raise RuntimeError('Bodies not found: ' + ', '.join(missing))
 
@@ -72,14 +81,15 @@ def run(_context):
         em.execute(opt)
         written.append(path)
 
-    for name in PRINT_PARTS:
+    for name in filter(wanted, PRINT_PARTS):
         stl(bodies[name], os.path.join(out_print, 'Glasses_' + name + '.stl'))
-    for name in LENSES:
+    for name in filter(wanted, LENSES):
         stl(bodies[name], os.path.join(out_lens, name + '.stl'))
 
-    f3d = os.path.join(base, 'Glasses.f3d')
-    em.execute(em.createFusionArchiveExportOptions(f3d, root))
-    written.append(f3d)
+    if WRITE_F3D:
+        f3d = os.path.join(base, 'Glasses.f3d')
+        em.execute(em.createFusionArchiveExportOptions(f3d, root))
+        written.append(f3d)
 
     print('Exported %d files to %s' % (len(written), base))
     for p in written:
