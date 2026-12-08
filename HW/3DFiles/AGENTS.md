@@ -22,7 +22,7 @@ Dafür ist keine Rückfrage nötig.
    Über den MCP ist `__file__` nicht gesetzt. Dann gilt `REPO_CAD_FALLBACK`
    oben im Skript, der Pfad muss also auf diesen Ordner zeigen.
 4. Haben sich Linsen oder Rahmenbreite geändert, die Schablone neu erzeugen:
-   `python3 cad/tools/lens_template.py` (braucht numpy und matplotlib).
+   `python3 HW/3DFiles/tools/lens_template.py` (braucht numpy und matplotlib).
 5. Mit `git status` prüfen, dass alle erwarteten Dateien neu geschrieben
    wurden. Commit und Push nur auf Wunsch des Nutzers.
 

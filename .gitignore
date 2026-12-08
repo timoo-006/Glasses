@@ -43,3 +43,11 @@ secrets.h
 wifi_config.h
 *.pem
 *.key
+
+# KiCad local state and backups
+*.kicad_prl
+fp-info-cache
+*-backups/
+.history/
+_autosave-*
+*.lck

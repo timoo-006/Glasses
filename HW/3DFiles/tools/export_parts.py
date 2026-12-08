@@ -3,9 +3,9 @@
 Run it in Fusion (Utilities > Scripts and Add-Ins, or through the Fusion MCP
 "script" call) while the design "Glasses" is open. It writes:
 
-  cad/Glasses.f3d                  Fusion archive of the whole design
-  cad/print/Glasses_<Body>.stl     one binary STL per print part, high refinement
-  cad/lenses/Plexi_Lens_<L|R>.stl  lens bodies, input for tools/lens_template.py
+  HW/3DFiles/Glasses.f3d                  Fusion archive of the whole design
+  HW/3DFiles/print/Glasses_<Body>.stl     one binary STL per print part, high refinement
+  HW/3DFiles/lenses/Plexi_Lens_<L|R>.stl  lens bodies, input for tools/lens_template.py
 
 Fusion works in cm internally, but the STL files are written in mm.
 
@@ -20,7 +20,7 @@ import adsk.fusion
 
 # Fallback when the script is run without a file path (for example pasted into
 # the Fusion MCP). Adjust to your own clone if needed.
-REPO_CAD_FALLBACK = '/Users/timooswald/Documents/HS26/IIP/Repo/cad'
+REPO_CAD_FALLBACK = '/Users/timooswald/Documents/HS26/IIP/Repo/HW/3DFiles'
 
 PRINT_PARTS = [
     'Frame_Front', 'Frame_Back', 'Frame_Ext_R',

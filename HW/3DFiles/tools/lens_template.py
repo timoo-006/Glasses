@@ -1,11 +1,11 @@
 """Build the 1:1 A4 cutting template for the plexiglass lenses.
 
-Reads cad/lenses/Plexi_Lens_L.stl and Plexi_Lens_R.stl (written by
+Reads HW/3DFiles/lenses/Plexi_Lens_L.stl and Plexi_Lens_R.stl (written by
 export_parts.py), takes the outline of each lens's front face and writes
-cad/print/Glasses_Lens_Template_A4.pdf. The frame width in the footer is read
-from cad/print/Glasses_Frame_Front.stl.
+HW/3DFiles/print/Glasses_Lens_Template_A4.pdf. The frame width in the footer is read
+from HW/3DFiles/print/Glasses_Frame_Front.stl.
 
-    python3 cad/tools/lens_template.py
+    python3 HW/3DFiles/tools/lens_template.py
 
 Needs numpy and matplotlib. Print the PDF at 100 % ("Actual size").
 """
