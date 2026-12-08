@@ -3,7 +3,11 @@
 Gehäuse der Brille aus Autodesk Fusion: Rahmen mit Plexiglaslinsen, zwei
 Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 170,0 mm breit. Die Bügel sind mit Metallscharnieren befestigt (Blätter
-8,2 × 6 × 1 mm, bündig eingelassen).
+8,2 × 6 × 1 mm, bündig eingelassen). Die Aussparungen dafür sind 1 mm tief und
+8,4 mm hoch (z 47,8–56,2), reichen also 2 mm unter das Scharnierblatt. In den
+Bügeln sind sie zusätzlich 1 mm länger nach hinten (rechts bis 20,2 mm, links
+bis 10,9 mm). Hinter den Aussparungen in den Bügeln ist die Innenwand auf 0,85 mm
+Restwand verstärkt.
 
 | Datei | Inhalt |
 | --- | --- |
@@ -29,16 +33,28 @@ Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 | `Glasses_Camera_Cover.stl` | Außenwand und Rückwand des Kamerahalters |
 | `Glasses_Lens_Template_A4.pdf` | Schablone für zwei Linsen aus 1 mm Plexiglas |
 
-Die Deckel halten mit Stiften (Ø 1,2 mm) in runden Säulen (Ø 3 mm) an den Ecken der Taschen.
+Die beiden Rahmenhälften werden mit drei Stiften der vorderen Hälfte
+zusammengesteckt. Alle drei haben Ø 3,0 mm und sind 2,3 mm lang, mit
+abgerundeter oder angefaster Spitze. Die Löcher in der hinteren Hälfte haben
+Ø 3,2 mm und sind 2,5 mm tief. An der Nase ist der Rahmen um den Stift herum
+5 mm breit gefüllt. Der Kabelkanal läuft dort 2,4 mm hoch über den Stift.
+
+Die Deckel halten mit Stiften (Ø 1,4 mm, 1,4 mm lang, 0,2 mm Fase) in Löchern
+(Ø 1,6 mm) in runden Säulen (Ø 3,2 mm) an den Ecken der Taschen. Wo eine Säule
+an eine Außenwand stößt, ist sie nur in den freien Raum gewachsen. Die Wand um
+das Loch ist überall mindestens 0,7 mm dick. Die beiden hinteren Stifte des
+Platinendeckels sitzen in der Endkappe auf 47,9 und 55,1 mm Höhe, je 0,7 mm
+weiter innen als früher, damit die Wand um die Löcher 0,8 mm dick bleibt.
 Die Platine (10 × 145 mm) passt unter diesen Säulen durch. Über den
-Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende, 1 mm Rand oben
-und unten) hat der Platinendeckel eine Öffnung mit 2 mm Eckradius. Ein Kabelkanal
-führt vom Rahmen innen in beide Bügel. Im Rahmen ist er so groß wie möglich
-(0,8 mm Wand): 5,2 mm breit, über den Gläsern 2–2,3 mm hoch, an der Nase und
-zu den Bügeln hin bis 8 mm hoch. Links beim Scharnier ist er 4,3 mm breit.
-Die Durchgänge in die Bügel sind links 2,8 × 9,4 mm (durch Rahmenende und
-Bügelinnenwand in den Kameraraum) und rechts 4,0 × 10,6 mm (durch Rahmenende
-und Scharnierblock in die Akkutasche).
+Touch-Flächen der Platine (65–98 mm ab dem kameraseitigen Ende) hat der
+Platinendeckel eine Öffnung von 32 × 7 mm mit 2 mm Eckradius. Sie reicht von
+65,5 bis 97,5 mm und liegt oben und unten 1,5 mm innerhalb der Platinenkante. Ein
+Kabelkanal führt vom Rahmen innen in beide Bügel. Im Rahmen ist er so groß wie
+möglich (0,8 mm Wand): 5,2 mm breit, über den Gläsern 2–2,3 mm hoch, an der
+Nase und zu den Bügeln hin bis 8 mm hoch. Links beim Scharnier ist er 4,3 mm
+breit. Die Durchgänge in die Bügel sind auf beiden Seiten 3 × 2 mm groß: links
+durch Rahmenende und Bügelinnenwand in den Kameraraum, rechts durch Rahmenende
+und Scharnierblock in die Akkutasche.
 
 Die hintere Abschlusswand des linken Bügels ist ein eigenes Teil
 (`Temple_L_Tail`). Die Platinentasche bleibt ganz im Bügel und ist hinten
