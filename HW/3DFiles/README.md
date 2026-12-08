@@ -6,7 +6,8 @@ Bügel mit Taschen für Platine und Akku, Kamerahalter links. Der Rahmen ist
 8,2 × 6 × 1 mm, bündig eingelassen). Die Aussparungen dafür sind 1 mm tief und
 8,4 mm hoch (z 47,8–56,2), reichen also 2 mm unter das Scharnierblatt. In den
 Bügeln sind sie zusätzlich 1 mm länger nach hinten (rechts bis 20,2 mm, links
-bis 10,9 mm). Hinter den Aussparungen in den Bügeln ist die Innenwand auf 0,85 mm
+bis 10,9 mm). Am linken Rahmenende ist die untere innere Ecke der Aussparung
+schräg abgeschnitten, damit zur Rahmenkante 0,8 mm Rand bleiben. Hinter den Aussparungen in den Bügeln ist die Innenwand auf 0,85 mm
 Restwand verstärkt.
 
 | Datei | Inhalt |
