@@ -1,24 +1,26 @@
 # Training der Ampelerkennung
 
-Die Skripte bereiten zwei Datensätze für YOLO vor. Ziel ist, Position und
-Signalzustand direkt mit dem Modell zu erkennen. Die bisherige Demo verwendet
-standardmässig noch COCO-YOLO und HSV-Farbfilter.
+Für die Brille haben wir das Fussgängermodell mit Ampel-Pilot und das
+Fahrzeugmodell mit ATLAS trainiert. Die beiden Klassifikatoren verwenden
+Bildausschnitte aus beiden Datensätzen. Die [vier Modelle](../traffic_light_demo/models/README.md)
+liegen im Repository und können direkt verwendet werden.
 
-| Datensatz | Klassen | Verwendung |
-| --- | --- | --- |
-| Bosch Small Traffic Lights | `red`, `yellow`, `green`, `off` | Fahrzeugampeln |
-| Ampel-Pilot | `pedestrian_red`, `pedestrian_green` | Fussgängerampeln |
+Dieser Ordner enthält die Aufbereitung für Ampel-Pilot und den früheren
+Versuch mit Bosch. Das Bosch-Skript trainiert kein ATLAS-Modell.
+Die Aufbereitung für ATLAS und das Training der beiden Klassifikatoren
+sind hier nicht vollständig enthalten.
 
-Die Klassen werden nicht automatisch zusammengelegt. Eigene Aufnahmen sind
-für die spätere Anpassung an Kamera, Perspektive und Lichtverhältnisse nötig.
-Am 17.11.2026 wurde ein erstes Fussgängermodell mit 60 Epochen, Bildgrösse
-960 und Batch 16 auf einer RTX 2070 Super trainiert. Im mitgelieferten
-Vergleich auf 531 Testbildern mit auswertbarem Ampelzustand im Suchbereich
-stieg die richtige Zustandsausgabe von 121/531 (22,8 %) mit COCO/HSV auf
-508/531 (95,7 %) mit dem neuen Modell bei Konfidenz 0,60 und Bildgrösse 640.
-Dieser Vergleich erfolgte ohne zeitliche Bestätigung. Er belegt noch keine
-Zuverlässigkeit mit der Brillenkamera. Nur wenige echte Negativbilder und
-mögliche Ähnlichkeiten zwischen Szenen begrenzen die Aussagekraft.
+## Vergleich mit dem HSV-Filter
+
+Auf denselben 531 eindeutig auswertbaren Ampel-Pilot-Bildern lieferte das
+Fussgängermodell 508 richtige Farbausgaben (95,7 %), YOLO mit HSV-Filter
+121 (22,8 %). Beide Verfahren liefen bei 640 Pixeln ohne zeitliche Bestätigung.
+Die Konfidenzschwellen lagen bei 0,60 bzw. 0,20. Der Unterschied lässt sich
+deshalb nicht allein dem Nachtraining zuschreiben.
+
+Für den dokumentierten Lauf auf einer RTX 2070 Super wurden 60 Epochen,
+960 Pixel und Batchgrösse 16 verwendet. Die Standardwerte des Skripts
+weichen davon ab.
 
 ## Umgebung
 
@@ -39,7 +41,7 @@ Vor dem Training muss `check_gpu.py` eine nutzbare CUDA-GPU melden.
 `../traffic_light_demo/models/yolo26n.pt`; alternativ `--model` angeben.
 Einrichtung des Modells: [vision/README.md](../README.md).
 
-## Bosch
+## Früherer Versuch mit Bosch
 
 ```powershell
 .\download_bosch.ps1

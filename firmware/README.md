@@ -4,8 +4,7 @@ Die Firmware überträgt Kamerabilder per WLAN und überwacht den Akku. Sie ist
 für die **eigene Platine Rev A2** vorgesehen, nicht für den XIAO. Pins und
 Kamerakonfiguration kommen aus [IIP_Brille](../IIP_Brille/README.md).
 
-Grundlage ist die Firmware aus Commit `740628d` des Branches `moritz`.
-Die Board-Library stammt aus `c381c67` auf `main` und ist unverändert eingebunden.
+Die ersten Versuche liefen auf dem [XIAO ESP32-S3 Sense](../vision/sample_project/README.md). Die Rev A2 verwendet eine andere Pinbelegung und Quad-PSRAM.
 
 ## Bauen und flashen
 
@@ -43,10 +42,10 @@ Zugangsdaten. Ohne Verbindung geht die Brille danach in Deep Sleep bis zum
 Reset. Bei einem späteren WLAN-Ausfall versucht sie bis zu 60 Sekunden eine
 erneute Verbindung. Sie öffnet dabei kein weiteres Setup-WLAN.
 
-WLAN-Zugangsdaten bleiben nur im RAM. Nach Reset, Stromausfall oder Deep Sleep
-ist die Einrichtung erneut nötig. Eine dauerhafte Speicherung ist noch nicht
-implementiert. Das ist insbesondere beim mobilen Einsatz zu berücksichtigen.
-Ausnahme: der Neustart nach einem Update per WLAN (siehe unten).
+Die Firmware speichert das WLAN-Passwort nicht dauerhaft im Flash.
+Nach dem Ausschalten oder einem Hardware-Reset ist die Einrichtung erneut nötig.
+Beim regulären Tiefschlaf und beim Neustart nach einem WLAN-Update übergibt
+die Firmware die Zugangsdaten im RTC-Speicher.
 
 ## Schlafen und Wecken
 
@@ -104,8 +103,8 @@ wartet, bis die Brille wieder da ist. Die Firmware-Version steht in `/status`.
 - **Rollback:** Die neue Firmware gilt erst als gut, wenn sie sich mit dem WLAN
   verbunden hat. Stürzt sie vorher ab oder geht in Deep Sleep, startet beim
   nächsten Mal wieder die alte.
-- Übertragung per HTTP: Das Passwort geht im Klartext durchs WLAN. Für den
-  Prototyp im eigenen WLAN in Ordnung, nicht in offenen Netzen verwenden.
+- Das Updatepasswort wird über HTTP im Klartext übertragen. Updates nur
+  im eigenen, vertrauenswürdigen Netz durchführen.
 
 ## Kamera und Webseite
 
@@ -199,12 +198,10 @@ aus vorhandenen Flash-Partitionen gelöscht.
 
 ## Prüfstand
 
-Am 09.11.2026 erfolgreich gebaut mit ESP-IDF 6.1. Die Tests für Akkuschwellen,
-Formularverarbeitung und DNS-Antworten liefen auf dem tatsächlichen C-Code
-unter GCC mit AddressSanitizer und UndefinedBehaviorSanitizer. Die Webseite
-wurde mit Node auf Syntax, Batterieanzeige und Stream-Start/Stopp geprüft.
-Der Hardwaretest dieser Integration steht noch aus:
-[Testablauf](TESTABLAUF.md).
+Auf der Platine wurden der Firmwarewechsel über WLAN in beide Richtungen
+sowie Tiefschlaf und Aufwecken per Touch getestet. Die automatische
+Wiederherstellung nach einem fehlgeschlagenen Update ist noch offen.
+Der [Testablauf](TESTABLAUF.md) beschreibt die einzelnen Prüfschritte.
 
 Lokale Tests mit GCC und Node, aus `firmware`:
 

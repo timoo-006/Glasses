@@ -1,27 +1,20 @@
-# Lokale Ampelerkennung
+# Ampelerkennung auf dem Laptop
 
-Dieses Programm verarbeitet das Livebild der Laptop-Kamera oder eines
-ESP32-MJPEG-Streams lokal im Arbeitsspeicher. Es speichert keine Bilder.
-Bei `--stream` werden die Kamerabilder ueber das Netzwerk empfangen.
-Das lokal gespeicherte YOLO26n-Modell prueft zuerst, ob sich wirklich eine Ampel
-im Bild befindet. Nur innerhalb der erkannten Ampel wird anschliessend nach
-Rot, Gelb oder Gruen gesucht. Ohne YOLO-Ampel lautet das Ergebnis `UNBEKANNT`.
-Der Farbfilter bewertet runde Fahrzeuglampen und rote oder gruene
-Fussgaengersymbole parallel innerhalb der bestaetigten YOLO-Ampel. Eine
-plausible ganze Fussgaengerfigur kann dadurch ihren runden Kopf als Kandidaten
-ueberstimmen. Die YOLO-Mindestbewertung liegt standardmaessig bei 0,20.
+Für die Webapp mit allen vier Modellen reicht der [Start aus dem Ordner vision](../README.md).
+Die folgenden Befehle sind für Einzeltests in PowerShell aus `vision/traffic_light_demo` gedacht.
 
 ## Einrichtung
 
-Ein eigenes trainiertes Modell kann mit `--model PFAD_ZU_BEST.PT`
-und `--model-mode state` verwendet werden. In diesem Modus kommt die Farbe
-direkt aus der YOLO-Klasse, ohne HSV- oder Formpruefung. Unterstuetzt sind
-`pedestrian_red/pedestrian_green` und `red/yellow/green/off`.
-Die Mindestkonfidenz wird separat mit `--state-confidence 0.60` eingestellt;
-die zeitliche Bestaetigung bleibt aktiv. Das erste Fussgaengermodell wurde
-am 17.11.2026 trainiert und mit Laptopkamera und ESP-Stream ausprobiert.
-Es liegt unter `models/pedestrian_best.pt` im Repository.
-Anleitung: [Training](../traffic_light_training/README.md).
+Mit `--model-mode state` liefern die trainierten YOLO-Modelle die Signalfarbe
+direkt. Das Fussgängermodell kennt Rot und Grün, das Fahrzeugmodell zusätzlich
+Gelb und Aus. Die Mindestkonfidenz für diese Modelle beträgt 0,60.
+
+Beim früheren Vergleichsverfahren sucht ein auf COCO vortrainiertes Modell das
+Gehäuse. Ein HSV-Filter bestimmt anschliessend die Farbe. Dafür wird zusätzlich
+[`yolo26n.pt`](../README.md#ausgangsmodell-für-eigene-trainingsläufe) benötigt.
+
+Wer bereits das Setup aus `vision` ausgeführt hat, kann diesen Schritt überspringen.
+Für die reine Ampelerkennung genügen die folgenden Pakete:
 
 ```powershell
 python -m venv .venv
@@ -30,77 +23,45 @@ python -m venv .venv
 
 ## Start ohne ESP
 
-Mit dem enthaltenen Fussgaengermodell, aus diesem Ordner:
+Mit dem enthaltenen Fussgängermodell, aus diesem Ordner:
 
 ```powershell
 .\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --state-confidence 0.60
 ```
 
-Fuer die bisherige COCO-/HSV-Erkennung ohne diese Parameter zuerst
-`models/yolo26n.pt` separat bereitstellen; siehe
-[Einrichtung im Repository](../README.md).
+Die Ampel muss im Suchbereich liegen. Die Anzeige bestätigt eine Farbe nach
+mindestens einer Sekunde und fünf verschiedenen ausgewerteten Bildern.
+Lücken bis 0,2 s sind zulässig. Bei einer anderen Farbe beginnt die Bestätigung
+neu. In Walk erlischt die Anzeige rund 0,3 s nach dem letzten Treffer.
 
-Halte ein gut beleuchtetes Ampelbild innerhalb des eingezeichneten Rahmens vor
-die Kamera. Eine erkannte Ampel wird mit einem blauen YOLO-Rahmen markiert. Die
-farbige Lampe braucht einen sichtbaren Kontrast zu ihrer Umgebung. Eine Farbe
-muss ueber mindestens eine Sekunde und in mindestens fuenf verschiedenen
-ausgewerteten Bildern erkannt werden, bevor sie oben als
-Ampelzustand angezeigt und gegebenenfalls an den ESP gesendet wird.
-Kurze Erkennungsluecken bis 0,2 s duerfen die Bestaetigung ueberbruecken;
-eine andere Farbe beginnt die Bestaetigung neu. Laengere Verarbeitungspausen
-setzen die Bestaetigung zurueck. Wiederholte Anzeige desselben Frames zaehlt nicht.
-Wenn die bestaetigte Farbe verschwindet, wechselt der Zustand bereits nach etwa
-0,3 Sekunden auf `UNBEKANNT`; kurze andere Fehlfarben verhindern das nicht.
-Druecke `Q` oder `Esc`, um das Programm zu beenden und die Kamera freizugeben.
+Mit `--camera 1` lässt sich eine zweite Kamera wählen. `Q` oder `Esc` beendet
+das Programm und gibt die Kamera frei.
 
-Falls die falsche Kamera geoeffnet wird:
+## ESP-Kamera über WLAN
+
+Für die eigene Platine startet `..\start_web.bat` die Webapp mit Bilddrehung
+und Touchsteuerung. Für einen Einzeltest mit dem Fussgängermodell:
 
 ```powershell
-.\.venv\Scripts\python.exe traffic_light_detector.py --camera 1
+.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --esp --rotate 90 --flip-stream
 ```
 
-## ESP-Kamera ueber WLAN
+Bei einem anderen MJPEG-Stream statt `--esp --rotate 90 --flip-stream` die
+Option `--stream http://<IP>:81/stream` mit der passenden Adresse verwenden.
 
-```powershell
-.\.venv\Scripts\python.exe traffic_light_detector.py --stream http://172.20.10.2:81/stream --yolo-confidence 0.20
-```
+Der Laptop wertet jeweils das neueste Bild aus. Sind Bild oder Ergebnis
+älter als 0,5 s, erscheint `UNBEKANNT`. Bei einem Verbindungsabbruch wird die
+Anzeige sofort zurückgesetzt. Nach dem Wiederverbinden muss die Software die
+Farbe erneut bestätigen. Das angezeigte Bildalter zählt ab Empfang am Laptop.
+Die Übertragung vom Sensor bis zum Laptop ist darin nicht enthalten.
 
-IP-Adresse anpassen. Laptop und ESP muessen im selben erreichbaren Netzwerk
-sein. Der ESP benoetigt bereits eine laufende MJPEG-Webserver-Firmware.
-Das Streambild wird nicht gespiegelt. Die Auswertung erfolgt weiterhin auf
-dem Laptop. Fuer diesen Eingang wird kein `--port` benoetigt.
+Die Auswertung läuft standardmässig auf der CPU. `--device 0` setzt eine
+CUDA-fähige PyTorch-Installation voraus. Mit `--imgsz` und `--vehicle-imgsz`
+lassen sich die Eingabegrössen der beiden Detektoren getrennt einstellen.
+Wenn die Anzeige auf eine aktuelle Auswertung wartet, zuerst Bildalter
+und Rechenzeit prüfen. Die Altersgrenze lässt sich mit `--frame-timeout` ändern.
 
-Kameraempfang, Modellauswertung und Anzeige laufen getrennt. Der Empfang
-behaelt nur das neueste dekodierte Bild. Die Auswertung holt uebersprungene
-Bilder nicht nach. Nach Lesefehlern wird die Verbindung automatisch erneut
-aufgebaut. Auch beim Warten auf die Verbindung bleibt das Fenster bedienbar.
-
-Ohne aktuelles Bild oder aktuelles Auswertungsergebnis wechselt die Anzeige
-auf `UNBEKANNT` und zeigt einen Hinweis statt eines eingefrorenen Livebilds.
-Die Altersgrenze betraegt standardmaessig 0,5 s ab Empfang am Laptop und kann
-mit `--frame-timeout 0.3` strenger eingestellt werden. Ein erkannter
-Verbindungsabbruch setzt den Zustand sofort zurueck. Alte Ergebnisse aus einer
-vorherigen Verbindung werden verworfen.
-
-Die Anzeige nennt das Bildalter **ab Empfang** und die Geschwindigkeit der
-Auswertung. Das ist keine Messung der gesamten Verzoegerung ab Kamerasensor:
-Puffer im ESP und Netzwerk bleiben moeglich. Fuer den Praxistest eine Uhr
-oder eine Bewegung vor der Kamera mit der Anzeige vergleichen.
-
-Trainiertes Fussgaengermodell mit ESP (Modellpfad und IP anpassen):
-
-```powershell
-.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --state-confidence 0.60 --stream http://172.20.10.2:81/stream
-```
-
-Standard ist CPU-Auswertung bei 640 Pixeln YOLO-Eingangsgroesse.
-`--imgsz 960` erlaubt einen Vergleich mit hoeherer Aufloesung; `--device 0`
-nutzt eine kompatible NVIDIA-GPU mit CUDA-PyTorch. Eine groessere Aufloesung
-kann auf dem Laptop zu langsam sein. Bei dauerhaftem Hinweis "Warte auf
-aktuelle Auswertung" zuerst Geschwindigkeit und Bildalter pruefen, statt die
-Altersgrenze ungeprueft zu erhoehen.
-
-## Fahrzeugmodell testen und Konflikte pruefen
+## Fahrzeugmodell testen und Konflikte prüfen
 
 Das ATLAS-Modell liegt unter `models/vehicle_atlas_v1_best.pt`. Zum
 Einzeltest aus diesem Ordner starten:
@@ -109,26 +70,18 @@ Einzeltest aus diesem Ordner starten:
 .\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\vehicle_atlas_v1_best.pt --model-mode state --imgsz 640
 ```
 
-Fuer die Fussgaengererkennung mit Gegenprobe kommt das ATLAS-Modell per
-`--vehicle-model` dazu:
+Das Fahrzeugmodell dient in Walk als Gegenprüfung. Für einen Test ohne
+die beiden Klassifikatoren:
 
 ```powershell
 .\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --vehicle-model .\models\vehicle_atlas_v1_best.pt --vehicle-imgsz 640
 ```
 
-Mit `--stream` statt Laptopkamera klappt derselbe Aufruf ueber WLAN. Die
-Gegenprobe wertet dasselbe Bild aus, wenn das Fussgaengermodell einen Treffer
-hat. Bei mindestens 50 % Ueberlappung der kleineren Box zaehlt ein Fahrzeugtreffer
-in Rot, Gelb oder Aus gegen Fussgaenger-Gruen und Fahrzeug-Gruen gegen
-Fussgaenger-Rot als Konflikt. Ein Konflikt setzt die Ausgabe sofort auf
-`UNBEKANNT` und startet die Farbbestaetigung neu. Die Anzeige markiert den
-Widerspruch. Ohne passenden Fahrzeugtreffer gilt die normale Bestaetigung.
-
-`--vehicle-imgsz` aendert die Eingabegroesse der Gegenprobe. Bei einem
-640-x-480-Stream fuegt eine hoehere Eingabegroesse dem Kamerabild keine
-Details hinzu. Ob die Erkennung davon profitiert, mit dem echten Stream
-vergleichen. Die Gegenprobe prueft Farbwidersprueche. Die sichere Zuordnung
-zur eigenen Querung bleibt offen.
+Die Gegenprüfung vergleicht Treffer im selben Bild. Die Rahmen müssen sich
+auf mindestens der Hälfte der kleineren Fläche überdecken. Bei einer grünen
+Fussgängerampel widersprechen die Fahrzeugklassen Rot, Gelb und Aus. Bei
+einer roten Fussgängerampel widerspricht Grün. In beiden Fällen erscheint
+sofort `UNBEKANNT` und die Bestätigung beginnt von vorn.
 
 ## Walk, Drive und Pause testen
 
@@ -139,59 +92,45 @@ Python-Umgebung aus diesem Ordner starten:
 .\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --vehicle-model .\models\vehicle_atlas_v1_best.pt --art-model .\models\art_pruefer_v1_best.pt --art-model-v2 .\models\art_pruefer_v2_best.pt --imgsz 640 --vehicle-imgsz 640
 ```
 
-Im Fenster waehlt **W** Walk und **D** Drive. Mit **P** pausieren und
-fortsetzen. V2 beurteilt die leuchtende Lampe in Graustufen. Ist kein
-passender Ausschnitt vorhanden, beurteilt V1 das Gehaeuse. Mit
-`--debug-art` erscheinen Version, Klasse und Konfidenz im Terminal.
-Unter 15 px Boxbreite oder 0,70 Konfidenz gilt die Art als `unklar`
-(`--min-art-px`, `--art-confidence`). Dann kommt nur ein roter Treffer
-fuer die Bestaetigung infrage. Die Farbkonfliktpruefung bleibt in Walk aktiv.
+Mit **W** und **D** wechselt man zwischen Walk und Drive. **P** pausiert
+die Auswertung oder setzt sie fort. Bei einem Wechsel oder einer Pause
+verfällt die bisherige Bestätigung.
 
-Drive merkt sich nach der Farbbestaetigung die rote Fahrzeugampel, die der
-Bildmitte am naechsten liegt. Danach wertet sie nur die zugeordnete Box aus.
-Eine ueberlappende Box kann den Farbwechsel belegen. Ein Treffer
-mit Abstandskriterium allein muss dieselbe Farbe haben. Bei einer Luecke
-erscheint sofort `UNBEKANNT`; nach 1 s ohne passende Box gilt die Ampel als
-verloren und die Demo wartet erneut auf Rot. Wer bei Gruen startet, braucht
-einen einzelnen gruenen Fahrzeugtreffer nahe der Bildmitte ueber 2 s. Die
-Schwellen sind mit `--drive-*` einstellbar und als Startwerte gedacht.
-Moduswechsel und Pause setzen jede Bestaetigung zurueck.
+**Ampelart.** V2 prüft die Form der leuchtenden Fläche in Graustufen.
+Nur wenn dieser Ausschnitt fehlt, prüft V1 das Gehäuse in Farbe.
+Unter 15 Pixeln Rahmenbreite oder bei einer Konfidenz unter 0,70 bleibt
+die Art unklar. Dann kommt nur Rot für die Bestätigung infrage.
+`--debug-art` zeigt Modell, Klasse und Konfidenz. Die Grenzwerte lassen
+sich mit `--min-art-px` und `--art-confidence` einstellen.
 
-Im Laptop-Test hat Drive die gezeigten Schweizer Fussgaengerampeln besser
-ausgefiltert. Stehen eine rote und eine gruene Fahrzeugampel dicht
-nebeneinander, bleibt die Zuordnung zur eigenen Spur unsicher. Die Leistung
-mit der Brillenkamera steht noch aus.
+**Drive.** Nach der Rotbestätigung merkt sich die Software die rote Ampel
+nahe der Bildmitte. Ein Farbwechsel zählt nur bei eindeutiger Überlappung
+mit dem gemerkten Rahmen. Bei fehlender Zuordnung erscheint sofort
+`UNBEKANNT`. Nach einer Sekunde ohne Treffer muss erneut Rot bestätigt werden.
+Beim Start ist Grün möglich, wenn zwei Sekunden lang genau eine grüne Ampel
+in den mittleren 30 % der Bildbreite liegt und im Suchbereich Rot ausbleibt.
 
-Fuer die Touchpads den Aufruf mit `--stream http://<ESP-IP>:81/stream` und
-`--esp-touch` ergaenzen. Dann bestimmt die Rev-A2-Firmware den Modus und
-ob die Erkennung laeuft. Bei ausbleibendem Touch-Status zeigt die Demo
-`UNBEKANNT`. Die Pinbelegung steht im [Firmware-README](../../firmware/README.md#touchpads-für-die-ampelerkennung).
-Mit Q oder Esc beenden.
+**Touchpads.** Für den direkten Aufruf mit der Brille die Optionen
+`--esp --rotate 90 --flip-stream --esp-touch` ergänzen. Fehlt der Touch-Status,
+zeigt das Programm `UNBEKANNT`. Die [Pinbelegung](../../firmware/README.md#touchpads-für-die-ampelerkennung)
+steht in der Firmware-Anleitung.
 
 ## Test mit der Brille
 
-1. Rot und Gruen bestaetigen lassen, danach Ampel aus dem Bild nehmen.
-2. Abstand, Bewegung und Szenen ohne Ampel pruefen.
-3. Bei bestaetigter Farbe ESP ausschalten oder WLAN trennen: `UNBEKANNT`
-   muss nach spaetestens etwa 0,5 s ohne frisches Bild erscheinen. Die Anzeige
-   muss weiterhin bedienbar sein.
-4. Verbindung wiederherstellen: neues Bild und erneute Farbbestaetigung abwarten.
-5. Sichtbare Verzoegerung mit einer Uhr/Bewegung vergleichen und notieren.
+1. Ein rotes und ein grünes Signal nacheinander zeigen. Die Zeit bis zur Ansage messen.
+2. Die Ampel aus dem Bild nehmen und die Rückkehr zu `UNBEKANNT` prüfen.
+3. Das WLAN trennen und wieder verbinden. Eine alte Bestätigung darf nach dem Verbindungsabbruch nicht wieder erscheinen.
+4. Bei benachbarten Ampeln mit verschiedenen Farben festhalten, welche Ampel die Software auswählt.
 
-Gelbe Fussgaengersignale und Fahrzeugampeln sind keine Klassen des
-Fussgaengermodells. Unbekannte Signale koennen trotzdem falsch klassifiziert
-werden. Auch die Auswahl der fuer die eigene Querung relevanten Ampel ist
-noch nicht geloest. Am 17.11.2026 verlief ein erster Erkennungstest ueber den
-ESP-Stream mit Moritz' bisheriger Kamerafirmware erfolgreich. Die 26 Offline-Tests
-decken unter anderem Bildausfall, Wiederverbindung und Zustandswechsel ab.
-WLAN-Ausfall, Wiederverbindung und tatsaechliche Verzoegerung sind noch mit
-der Hardware zu pruefen. Die neue Platinen-Firmware wurde dabei nicht getestet.
+Die Zuordnung zur eigenen Spur oder Querung ist im Feld noch offen.
+Bei acht Aufnahmen derselben gelben Schweizer Fussgängerampel meldete das
+Fussgängermodell sechsmal Rot und zweimal keine Farbe.
 
 ## Texterkennung (optional)
 
-Mit `--ocr` erkennt das Programm auf Tastendruck Text im grauen Rahmen und
-liest ihn vor. Die Ampelerkennung laeuft dabei weiter. Ohne `--ocr` aendert
-sich nichts, und die OCR-Pakete werden nicht gebraucht.
+Mit `--ocr` liest das Programm Text aus dem mittleren Bildbereich vor.
+Die Ampelerkennung läuft währenddessen weiter. Die folgenden Tasten gelten
+für das Kamerafenster:
 
 | Taste | Funktion |
 | ----- | -------- |
@@ -207,105 +146,58 @@ Einrichtung am einfachsten mit `../setup.sh` bzw. `..\setup.bat`. Von Hand:
 .\.venv\Scripts\python.exe text_reader.py --engine easyocr --download-models
 ```
 
-EasyOCR kommt absichtlich mit `--no-deps`, sonst zieht es
-`opencv-python-headless` nach und das Kamerafenster funktioniert nicht mehr.
-Standard ist PaddleOCR in einer eigenen Umgebung `.venv-paddle`, weil es ein
-eigenes OpenCV und numpy mitbringt. Das Programm startet es selbst im
-Hintergrund (`paddle_ocr_worker.py`). Fehlt `.venv-paddle`, weicht es
-automatisch auf EasyOCR aus. Die Modelle liegen danach in `models/easyocr`
-und `models/paddleocr` (nicht in Git), die Texterkennung laeuft offline.
+Das Setup installiert PaddleOCR in einer eigenen Umgebung, weil die
+Versionen von OpenCV und NumPy von der Hauptumgebung abweichen.
+Fehlt `.venv-paddle`, übernimmt EasyOCR. Die manuelle Installation oben
+richtet nur EasyOCR ein. `--no-deps` verhindert dabei die zusätzliche
+Installation von `opencv-python-headless`, das mit dem Kamerafenster kollidiert.
 
-Start mit ESP und Fussgaengermodell:
-
-```powershell
-.\.venv\Scripts\python.exe traffic_light_detector.py --model .\models\pedestrian_best.pt --model-mode state --state-confidence 0.60 --esp --ocr
-```
+Für die Texterkennung beim ESP-Einzeltest den Aufruf um `--ocr` ergänzen.
+Die Erkennung läuft lokal. Die Modelle liegen nach der Einrichtung in
+`models/easyocr` und `models/paddleocr`.
 
 | Option | Bedeutung |
 | ------ | --------- |
 | `--esp [ADRESSE]` | ESP suchen (`iip-brille.local`, `iip-brille`, `ampel-esp.local`, `192.168.4.1`) oder Adresse angeben |
-| `--flip-stream`, `--flip-vertical` | ESP-Bild seitenverkehrt bzw. kopfueber korrigieren, beide zusammen = 180 Grad |
-| `--photo-url`, `--no-photo` | OCR liest standardmaessig ein Einzelfoto von `http://<ESP>/capture`; `--no-photo` nimmt stattdessen das schaerfste Streambild |
-| `--ocr-engine paddle\|easyocr` | Texterkennung waehlen (Standard: paddle) |
+| `--flip-stream`, `--flip-vertical` | ESP-Bild seitenverkehrt bzw. kopfüber korrigieren, beide zusammen = 180 Grad |
+| `--photo-url`, `--no-photo` | OCR liest standardmässig ein Einzelfoto von `http://<ESP>/capture`; `--no-photo` nimmt stattdessen das schärfste Streambild |
+| `--ocr-engine paddle\|easyocr` | Texterkennung wählen (Standard: paddle) |
 | `--ocr-languages de,en` | Sprachen; PaddleOCR nutzt nur die erste |
-| `--voice NAME` | Stimme fuer das Vorlesen (Windows SAPI, macOS `say`, Linux espeak) |
+| `--voice NAME` | Stimme für das Vorlesen (Windows SAPI, macOS `say`, Linux espeak) |
 
 Die Texterkennung bekommt das ungespiegelte Kamerabild ohne eingezeichnete
 Rahmen. Gelesen wird nur Text, der im grauen Rahmen in der Bildmitte liegt.
 
 ## Webapp (Handy)
 
-`web_server.py` startet dieselbe Erkennung ohne Kamerafenster und stellt sie
-als Webseite bereit. Der Laptop rechnet; ein Handy im selben WLAN oder
-Hotspot zeigt das Ergebnis an und spricht es. Kamerabilder werden nur im
-Arbeitsspeicher verarbeitet. Zum Livebild der Entwickleransicht gehen sie als
-JPEG an den Browser, gespeichert wird nichts.
+Im Ordner `vision/traffic_light_demo` startet `..\start_web.bat` unter
+Windows oder `../start_web.sh` unter Linux und macOS den Webserver.
+Mit `--webcam` läuft die Webapp ohne Brille. `--web-port 8080` ändert
+den Port, `--window` öffnet zusätzlich das Kamerafenster.
 
-```bash
-../start_web.sh        # Windows: ..\start_web.bat
-```
+Die Adresse und der QR-Code stehen im Terminal. Die Hauptansicht erhält
+Zustandsdaten über WebSocket. Die [Entwickleransicht](http://localhost:8000/entwickler)
+zeigt zusätzlich das Livebild. `--video-fps` steuert dessen Bildrate
+(Standard 15 Bilder/s). Sie sagt nichts darüber aus, wie viele Bilder
+pro Sekunde das Modell auswertet.
 
-Das Skript nimmt dieselben Einstellungen wie `start.sh` (Fussgaengermodell,
-ESP-Suche, Texterkennung). Liegen `vehicle_atlas_v1_best.pt` und
-`art_pruefer_v1_best.pt` (optional `art_pruefer_v2_best.pt`) unter `models/`,
-laedt es sie mit und schaltet Drive und die Touchpads frei. Weitere Optionen
-werden durchgereicht, z. B. `--web-port 8080` oder `--window` fuer das
-zusaetzliche Kamerafenster. Alle Optionen von `traffic_light_detector.py`
-gelten auch hier.
+- **Start** aktiviert den Ton auf dem jeweiligen Gerät. Die Entwickleransicht startet stumm.
+- Eine neue Farbe wird einmal angesagt. Bei Grün ertönt alle 1,5 s ein kurzer Ton. Nach 3 s ohne Treffer folgt «Keine Ampel».
+- **Text lesen**, **Wiederholen** und **Stopp** entsprechen den Tasten T, R und S. Eine neue Ampelansage unterbricht den Text.
+- **Walk**, **Drive** und **Pause** lassen sich auch an der Brille wählen. Es gilt die letzte Eingabe.
+- Bei Verbindungsverlust zum Laptop warnt die Webapp nach 2 s und danach alle 5 s.
 
-Ohne Brille nimmt `../start_web.sh --webcam` die Laptopkamera statt des ESP
-(andere Kamera: zusaetzlich `--camera 1`). Walk, Drive und Pause gehen dann
-ueber die Webapp, die Touchpads entfallen. Texterkennung nutzt das normale
-Kamerabild, Schrift muss also nah und gross im Bild sein. macOS fragt beim
-ersten Start nach der Kameraerlaubnis fuer das Terminal.
-
-Das Livebild der Entwickleransicht laeuft mit 15 Bildern/s. `--video-fps 25`
-macht es fluessiger, `--video-fps 5` schont ein schwaches WLAN. Die
-Hauptansicht am Handy laedt kein Video.
-
-Nach dem Start stehen Adresse und QR-Code im Terminal, z. B.
-`http://172.20.10.4:8000`. Am Laptop zeigt `http://localhost:8000/entwickler`
-Livebild, Messwerte und denselben QR-Code.
-
-Bedienung am Handy:
-
-- **Start** schaltet den Ton auf diesem Geraet ein. Browser spielen Ton
-  erst nach einem Antippen ab.
-- **Ampel:** Ansage bei jedem Wechsel (Rot, Gruen, Gelb). „Keine Ampel“ erst
-  nach 3 s ohne Ampel. Solange Gruen gilt, kommt alle 1,5 s ein kurzer Ton.
-  Die Ampelansage unterbricht das Vorlesen von Text.
-- **Text lesen** entspricht `T`, **Wiederholen** `R`, **Stopp** `S`. Der
-  Text wird auf allen verbundenen Geraeten mit eingeschaltetem Ton vorgelesen.
-- **Walk/Drive/Pause** entsprechen `W`, `D` und `P`. Webapp und Touchpads
-  duerfen beide umschalten; die letzte Aktion gilt. Ohne Walk/Drive-Modelle
-  gibt es nur Walk und Pause.
-- Weitere Ansagen: Kamera getrennt oder wieder verbunden, Pause, Moduswechsel
-  und Verbindungsverlust zum Laptop (danach alle 5 s ein Warnton).
-- Jedes Geraet hat einen eigenen Ton-Schalter. Die Entwickleransicht startet
-  ohne Ton.
-
-Hinweise fuer den Hotspot-Betrieb:
-
-- Beim iPhone-Hotspot „Kompatibilitaet maximieren“ einschalten; der ESP32
-  kann nur 2,4 GHz.
-- Beim ersten Start die Firewall-Frage am Laptop mit „Zulassen“ beantworten.
-  Unter Windows das Hotspot-Netz als privates Netzwerk einstufen.
-- Ueber `http://` (ohne Zertifikat) darf die Seite den Bildschirm nicht wach
-  halten. Fuer Demos die automatische Bildschirmsperre am Handy ausschalten,
-  sonst pausiert der Browser die Ansagen.
-- Die Ansagen kommen immer von der Seite selbst, auch wenn VoiceOver oder
-  TalkBack laufen. Alle Knoepfe sind fuer Screenreader beschriftet.
-
-Die Webapp ist wie die Erkennung ein Forschungsprototyp und keine
-verlaessliche Querungshilfe.
+Die Bildschirmsperre kann die Ansagen unterbrechen. Fehlt eine lokale
+deutsche Stimme, kann der Browser Texte an einen Onlinedienst senden.
+Für die Webapp und den unverschlüsselten Kamerastream verwenden wir
+einen eigenen Hotspot.
 
 ## Optionale Ausgabe an den ESP
 
-```powershell
-.\.venv\Scripts\python.exe traffic_light_detector.py --port COM5
-```
-
-Gesendet werden Zustandswechsel und alle 0,5 s der aktuelle Zustand, zum Beispiel:
+Die serielle Ausgabe ist für einen separaten Empfänger gedacht. Für die
+WLAN-Brille ist kein COM-Port nötig. Zum Test den Kamerabefehl um
+`--port COM5` ergänzen und den Port anpassen. Bei jeder Änderung und
+alle 0,5 s sendet die Software den aktuellen Zustand:
 
 ```text
 TRAFFIC_LIGHT:ROT
@@ -314,9 +206,7 @@ TRAFFIC_LIGHT:GRUEN
 TRAFFIC_LIGHT:UNBEKANNT
 ```
 
-Beim normalen Beenden wird nochmals `TRAFFIC_LIGHT:UNBEKANNT` gesendet.
-Ein abgezogenes Kabel oder ein Prozessabsturz kann diese letzte Nachricht
-verhindern. Der Empfaenger muss deshalb selbst bei ausbleibenden Nachrichten
-auf `UNBEKANNT` wechseln (z.B. nach 1,5 s). Diese Empfaengerfunktion ist hier
-nicht implementiert; die WLAN-Kamerafirmware wird durch diese Aenderung nicht
-veraendert. Fuer den reinen ESP-Kamerastream bleibt `--port` unnoetig.
+Beim Beenden sendet das Programm nochmals `TRAFFIC_LIGHT:UNBEKANNT`.
+Ein separater Empfänger muss bei ausbleibenden Nachrichten selbst auf
+`UNBEKANNT` wechseln, etwa nach 1,5 s. Die Brillenfirmware wertet diese
+seriellen Nachrichten nicht aus.
