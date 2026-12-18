@@ -4,7 +4,7 @@ IIP-Projekt an der Hochschule Luzern (HSLU)
 
 ![Rendering der Brille](poster/glasses-render.png)
 
-Die 38 g schwere Brille überträgt das Kamerabild per WLAN an einen Laptop.
+Die 52 g schwere Brille überträgt das Kamerabild per WLAN an einen Laptop.
 Dort erkennt die Software Fussgängerampeln («Walk») oder Fahrzeugampeln
 («Drive»). Das Smartphone liest die bestätigte Farbe über Kopfhörer vor.
 Mit «Text lesen» lässt sich auch ein einzelner Bildausschnitt vorlesen.
@@ -25,9 +25,9 @@ flowchart LR
 
 | Baustein | Umsetzung |
 | --- | --- |
-| PCB | Eigenes 4-Lagen-PCB (145 × 10 mm), ESP32-S3FN8, 8 MB Quad-PSRAM, 4 GB SD-NAND, IMU LSM6DSM, 3 Touchpads, Akkuinfrastruktur |
+| PCB | Eigenes 4-Lagen-PCB (145 × 10,2 mm), ESP32-S3FN8, 8 MB Quad-PSRAM, 4 GB SD-NAND, IMU LSM6DSM, 3 Touchpads, Akkuinfrastruktur |
 | Kamera | OV5640 über FPC, MJPEG mit 1024 × 768 Pixeln, Zielwert 15 Bilder/s |
-| Energie | 2 × 130 mAh Li-Po parallel, Lader BQ24075, Akkuschutz und Deep Sleep in der Firmware |
+| Energie | 2 × 150 mAh Li-Po parallel, Lader BQ24075, Akkuschutz und Deep Sleep in der Firmware |
 | Gehäuse | 3D-gedruckter Rahmen mit Plexiglaslinsen, Bügel mit Platinen- und Akkutasche |
 | Firmware | ESP-IDF 6.1: WLAN-Setup-Portal, MJPEG-Stream, OTA-Update, Touch- und IMU-Steuerung |
 | Erkennung | Trainierte YOLO-Modelle für Fussgänger- und Fahrzeugampeln, EasyOCR/PaddleOCR, Webapp fürs Handy |

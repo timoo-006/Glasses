@@ -94,7 +94,7 @@ void app_main(void) {
 
 ## Hinweise
 
-- **Akku:** 2 × 130 mAh parallel (260 mAh), Ladestrom 200 mA. Schwellen in `brille_pins.h` (Warnung 3,5 V, Deep Sleep 3,3 V, wieder starten ab 3,6 V). Unter WLAN-Last sackt die Spannung ab, Prozentwerte sind nur Richtwerte. `BRILLE_AKKU_KORR` nach Vergleich mit einem Multimeter anpassen.
+- **Akku:** 2 × 150 mAh parallel (300 mAh), Ladestrom 200 mA. Schwellen in `brille_pins.h` (Warnung 3,5 V, Deep Sleep 3,3 V, wieder starten ab 3,6 V). Unter WLAN-Last sackt die Spannung ab, Prozentwerte sind nur Richtwerte. `BRILLE_AKKU_KORR` nach Vergleich mit einem Multimeter anpassen.
 - **Kamera:** Seeed «OV5640 for XIAO ESP32S3 Sense» mit Autofokus. Für scharfe Bilder Library `ESP32_OV5640_AF` nach `brille_cam_init()` starten. Bildausrichtung über `BRILLE_CAM_VFLIP` / `BRILLE_CAM_HMIRROR` (vor dem `#include` definieren).
 - **Fehlercodes Kamera:** 0x105 = keine Antwort auf I2C, 0x106 = antwortet, aber Sensor unbekannt. `brille_cam_check_2v8()` vor dem Start zeigt, ob die 2,8 V der Kamera ankommen.
 - **Downloadmodus**, falls nichts mehr geht: R15 (GPIO0 → GND) brücken, Akku kurz ab und wieder dran.
