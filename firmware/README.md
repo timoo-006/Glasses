@@ -128,7 +128,7 @@ Bestätigungen vom Laptop verzögert und so den Durchsatz bremst. Geht die Kamer
 in Power-down, ist das Stromsparen wieder an. Die Kamera nutzt drei Bildpuffer
 im PSRAM, der Stream-Socket sendet ohne Nagle-Verzögerung (`TCP_NODELAY`).
 Das ersetzt keine Temperaturmessung am fertigen Aufbau. Schärfe, Ausrichtung,
-Bildrate und Erwärmung müssen noch an der Platine geprüft werden. IMU und SD-NAND sind hier noch nicht angebunden.
+Bildrate und Erwärmung müssen noch an der Platine geprüft werden. SD-NAND ist hier noch nicht angebunden.
 Einzelbilder werden auf dem verbundenen Gerät gespeichert.
 
 ## Touchpads für die Ampelerkennung

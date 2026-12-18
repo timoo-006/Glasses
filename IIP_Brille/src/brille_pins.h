@@ -89,7 +89,7 @@
 #define BRILLE_LED_AN            1
 /* D1 = Ladeanzeige, hängt am BQ24075 (~CHG), nicht per Software steuerbar. */
 
-/* ===================== Akku (2 x LiPo 130 mAh parallel = 260 mAh) ===================== */
+/* ===================== Akku (2 x LiPo 150 mAh parallel = 300 mAh) ===================== */
 /* BAT -> 1M -> BAT_SENSE -> 1M -> GND, 100 nF. V_akku = V_adc x 2 */
 #define BRILLE_AKKU_PIN          5    /* Chip-Pin 10, ADC1 Kanal 4 */
 #define BRILLE_AKKU_ADC_KANAL    4
@@ -97,7 +97,7 @@
 #ifndef BRILLE_AKKU_KORR
 #define BRILLE_AKKU_KORR         1.00f /* nach Vergleich mit Multimeter anpassen */
 #endif
-#define BRILLE_AKKU_KAPAZITAET_MAH 260
+#define BRILLE_AKKU_KAPAZITAET_MAH 300
 #define BRILLE_AKKU_LADESTROM_MA   200 /* ISET 4,42k am BQ24075 */
 #define BRILLE_AKKU_VOLL_MV      4200
 #define BRILLE_AKKU_WARN_MV      3500 /* darunter warnen */

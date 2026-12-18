@@ -6,7 +6,7 @@ Mikrocontroller, Kamera-Anschluss, Speicher, Sensorik und Ladeelektronik.
 | Eigenschaft | Wert |
 | --- | --- |
 | Werkzeug | KiCad 10 |
-| Abmessungen | 145 × 10 mm |
+| Abmessungen | 145 × 10,2 mm |
 | Lagen | 4 (F.Cu, In1 = GND, In2 = Versorgung, B.Cu) |
 | Lagenaufbau | JLCPCB JLC04101H-3313, 1,0 mm (Grundlage für die 50-Ω-Antennenleitung) |
 | Layoutstand | 5.12.2026 (V2), Fertigungsdaten noch von 10.10.2026 (V1) |
@@ -17,7 +17,7 @@ Mikrocontroller, Kamera-Anschluss, Speicher, Sensorik und Ladeelektronik.
 | --- | --- | --- |
 | U4 | ESP32-S3FN8 | MCU mit WLAN, 8 MB Flash intern |
 | U5 | APS6404L-3SQR | 8 MB Quad-PSRAM |
-| J3 | Hirose FH12-24S-0.5SH | FPC-Anschluss für die OV5640-Kamera |
+| J3 | Hirose FH12A-24S-0.5SH(55) | FPC-Anschluss für die OV5640-Kamera |
 | U6 | LSM6DSM | IMU (Ruheerkennung, Wecken) |
 | U7 | CSNP32GCR01 | 4 GB SD-NAND (SDMMC, 4 Bit) |
 | U2 | BQ24075 | Li-Ion-Lader mit Power-Path, 200 mA |
@@ -25,7 +25,7 @@ Mikrocontroller, Kamera-Anschluss, Speicher, Sensorik und Ladeelektronik.
 | U8 | MCP1702 | LDO 2,8 V für die Kamera |
 | U1 | USBLC6-2P6 | ESD-Schutz USB |
 | J1 | Tag-Connect TC2030-NL | USB (Flashen, Monitor) und Versorgung |
-| J2 | Lötpads | Akku (2 × 130 mAh parallel) |
+| J2 | Lötpads | Akku (2 × 150 mAh parallel) |
 | J4 | U.FL | Optionale externe Antenne |
 | TP1–TP3 | 8 × 6 mm, Unterseite | Kapazitive Touchpads |
 
