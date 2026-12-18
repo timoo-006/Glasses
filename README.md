@@ -1,23 +1,24 @@
 # Smart Glasses
 
-**Kamerabrille als Assistenzsystem für blinde und sehbehinderte Menschen.**
-IIP-Projekt an der Hochschule Luzern (HSLU).
+IIP-Projekt an der Hochschule Luzern (HSLU)
 
 ![Rendering der Brille](poster/glasses-render.png)
 
-Die Brille erkennt den Zustand von Fussgängerampeln (Rot/Grün) und liest
-gedruckten Text vor. Eine eigene Platine mit ESP32-S3 und OV5640-Kamera sitzt
-in einem 3D-gedruckten Gestell und überträgt das Livebild per WLAN an ein
-Notebook oder Fremdgerät. Dort laufen Erkennung, Texterkennung (OCR) und Sprachausgabe. Die
-Brille selbst bleibt dadurch leicht, günstig und sparsam.
+Die 38 g schwere Brille überträgt das Kamerabild per WLAN an einen Laptop.
+Dort erkennt die Software Fussgängerampeln («Walk») oder Fahrzeugampeln
+(«Drive»). Das Smartphone liest die bestätigte Farbe über Kopfhörer vor.
+Mit «Text lesen» lässt sich auch ein einzelner Bildausschnitt vorlesen.
 
-> **Hinweis:** Forschungsprototyp. Die Erkennung ist keine verlässliche.
+Im Offline-Test erkannte das Fussgängermodell die Farbe auf 508 von 531
+eindeutig auswertbaren Bildern richtig (95,7 %). An Kreuzungen mit mehreren
+Ampeln ist die Zuordnung zur eigenen Querung noch offen. Die Ansage beschreibt
+das erkannte Signal und gibt keine Freigabe zum Überqueren der Strasse.
 
 ## Systemüberblick
 
 ```mermaid
 flowchart LR
-    A["Brille<br/>ESP32-S3 + OV5640"] -- "MJPEG-Stream<br/>WLAN" --> B["Notebook<br/>Ampelerkennung · OCR · TTS"]
+    A["Brille<br/>ESP32-S3 + OV5640"] -- "MJPEG-Stream<br/>WLAN" --> B["Notebook<br/>Ampelerkennung · Texterkennung"]
     A -- "Touchpads<br/>Walk / Drive / Pause" --> B
     B -- "Webapp<br/>Status und Sprache" --> C["Smartphone<br/>Kopfhörer"]
 ```
@@ -25,7 +26,7 @@ flowchart LR
 | Baustein | Umsetzung |
 | --- | --- |
 | PCB | Eigenes 4-Lagen-PCB (145 × 10 mm), ESP32-S3FN8, 8 MB Quad-PSRAM, 4 GB SD-NAND, IMU LSM6DSM, 3 Touchpads, Akkuinfrastruktur |
-| Kamera | OV5640 über FPC, Stream bis 25 Bilder/s, Einzelbild 1024 × 768 |
+| Kamera | OV5640 über FPC, MJPEG mit 1024 × 768 Pixeln, Zielwert 15 Bilder/s |
 | Energie | 2 × 130 mAh Li-Po parallel, Lader BQ24075, Akkuschutz und Deep Sleep in der Firmware |
 | Gehäuse | 3D-gedruckter Rahmen mit Plexiglaslinsen, Bügel mit Platinen- und Akkutasche |
 | Firmware | ESP-IDF 6.1: WLAN-Setup-Portal, MJPEG-Stream, OTA-Update, Touch- und IMU-Steuerung |
@@ -42,65 +43,61 @@ flowchart LR
 | [`vision`](vision/README.md) | Ampel- und Texterkennung, Webapp, Trainingsskripte |
 | [`poster`](poster/) | Projektposter (HTML/PDF) und Rendering |
 
-## Schnellstart
+## Webapp starten
 
-### 1. Firmware flashen
-
-Voraussetzung: [ESP-IDF 6.1](https://docs.espressif.com/projects/esp-idf/) und
-ein Tag-Connect-Kabel TC2030 an J1. In einer ESP-IDF-Shell:
-
-```powershell
-cd firmware
-idf.py build
-idf.py -p COM3 flash monitor
-```
-
-Beim ersten Start öffnet die Brille das Setup-WLAN `IIP-Brille-…`. Das
-einmalige Passwort steht im USB-Monitor. Danach im Portal das Ziel-WLAN
-(2,4 GHz) eintragen. Weitere Updates sind per WLAN möglich (OTA). Details:
-[Firmware](firmware/README.md).
-
-### 2. Erkennung starten
-
-Voraussetzung: Python 3 (getestet mit 3.13). Notebook und Brille im selben WLAN bzw.
-Handy-Hotspot. Unter Windows aus dem Ordner `vision`:
+Für einen ersten Test reicht die Laptopkamera. Unter Windows braucht es
+Python 3 (getestet mit 3.13) und für die Einrichtung eine Internetverbindung.
+In PowerShell im Projektordner starten:
 
 ```powershell
-setup.bat       # einmalig, mit Internet: Python-Umgebungen und OCR-Modelle
-start_web.bat   # Webapp, sucht die Brille automatisch
+cd .\vision
+.\setup.bat
+.\start_web.bat --webcam
 ```
 
-Wird die Brille nicht gefunden, die IP angeben: `start_web.bat --esp <IP>`.
-Das Handy öffnet die angezeigte Adresse bzw. den QR-Code. Am Notebook zeigt
-`http://localhost:8000/entwickler` das Livebild. Ohne Brille geht es mit der
-Notebookkamera: `start_web.bat --webcam`. Unter Linux und macOS die
-`.sh`-Skripte verwenden. Details: [Vision](vision/README.md).
+Das Setup installiert die Python-Pakete und lädt die Modelle für die
+Texterkennung. Die vier [Ampelmodelle](vision/traffic_light_demo/models/README.md)
+sind bereits im Repository. Unter Linux und macOS dienen `./setup.sh` und
+`./start_web.sh --webcam` demselben Zweck.
 
-## Projektstand
+Am Laptop zeigt [die Entwickleransicht](http://localhost:8000/entwickler)
+das Kamerabild. Für die Sprachausgabe den QR-Code im Terminal mit dem
+Smartphone scannen und in der Webapp «Start» antippen.
 
-| Bereich | Stand |
-| --- | --- |
-| Platine Rev A2 | Gefertigt und in Betrieb. Kamera, WLAN-Stream, Akku- und Touch-Funktionen laufen. |
-| Gehäuse | Druckteile vollständig, inklusive Tag-Connect-Zugang und Kabelkanal |
-| Firmware | Setup-Portal mit gespeichertem WLAN, Stream, OTA mit Rollback, Deep Sleep mit Touch-Wecken |
-| Ampelerkennung | Eigenes Modell für Fussgängerampeln trainiert, Tests mit Notebook- und Brillenkamera erfolgreich. Feldtests stehen aus. |
-| Texterkennung | EasyOCR und PaddleOCR integriert, Sprachausgabe über die Webapp |
+## Mit der Brille testen
+
+1. Auf einer neuen Platine zuerst die [Firmware installieren](firmware/README.md#bauen-und-flashen).
+   Dafür verwenden wir ESP-IDF 6.1 und ein Tag-Connect-Kabel an J1.
+2. Das Passwort für `IIP-Brille-…` steht beim Start im USB-Monitor.
+   Im [Setup-Portal](firmware/README.md#wlan-einrichten) den 2,4-GHz-Hotspot
+   des Smartphones auswählen. Den Laptop mit demselben Hotspot verbinden.
+3. Den Webcam-Test beenden und im Ordner `vision` die Webapp mit
+   `.\start_web.bat` starten. Falls die automatische Suche scheitert,
+   die IP aus dem USB-Monitor mit `.\start_web.bat --esp <IP>` angeben.
+
+Die [Anleitung zur Bildauswertung](vision/README.md) beschreibt die
+Touchpads, die beiden Modi und die bisherigen Tests.
 
 ## Team
 
 | Name | Schwerpunkt |
 | --- | --- |
-| Mauro Blatter | Hardware, PCB-entwicklung, Hardwareintegration |
+| Mauro Blatter | Hardware, PCB-Entwicklung, Hardwareintegration |
 | Timo Oswald | 3D-Design und Unterstützung Firmware |
 | Valentin Müller | Kameralogik und Ampelerkennung |
-| Moritz Rast | Firmware |
+| Moritz Rast | Firmware, Webapp, Texterkennung und Sprachausgabe |
 
-## Hinweise
+## Bilddaten und Datenschutz
 
-- Im Repository liegen nur die vier veröffentlichten Demo-Modelle
-  ([Übersicht](vision/traffic_light_demo/models/README.md)). Weitere Gewichte,
-  Trainingsdaten, Python-Umgebungen und Build-Ergebnisse bleiben lokal.
-- Verwendete Datensätze, Modelle und Bibliotheken unterliegen ihren eigenen
-  Lizenzen.
-- Es werden keine Kamerabilder gespeichert oder in eine Cloud übertragen. Die
-  gesamte Auswertung läuft lokal auf dem Notebook.
+Die automatische Auswertung läuft im Arbeitsspeicher des Laptops. Die
+Hauptansicht der Webapp erhält Zustandsdaten, die Entwickleransicht auch
+das Livebild. Über die Testseite lassen sich einzelne JPEGs auf dem
+abrufenden Gerät speichern.
+
+Stream und Webapp sind im selben Netz ohne Anmeldung erreichbar. Die
+Übertragung ist unverschlüsselt. Wir verwenden deshalb einen eigenen
+Hotspot. Je nach verfügbarer Stimme kann der Browser vorgelesenen Text
+an einen Onlinedienst übermitteln.
+
+Die [Modellübersicht](vision/traffic_light_demo/models/README.md) enthält
+die Quellen und Lizenzhinweise zu den verwendeten Datensätzen und Modellen.
